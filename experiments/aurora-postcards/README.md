@@ -27,4 +27,4 @@ To rerun, start the static server and run `node qa/browser.cjs` in an environmen
 
 ## Gallery integration
 
-The standalone experiment is now at `/Users/dragoon/Documents/ChatGPT/Experiments/aurora-postcards`. All 13 moved files were verified against the tested archive before this note was updated. The operating system still denies access to the existing gallery directory listing and README, so its index entry remains pending. Once accessible, inspect the gallery conventions and add a matching entry linking to `aurora-postcards/`. No existing gallery files have been modified, and no commits or PRs have been created.
+Open Aurora Postcards from the [Experiments gallery](../../index.html), or visit `/experiments/aurora-postcards/` when serving the repository root.

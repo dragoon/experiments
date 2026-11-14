@@ -3,6 +3,15 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "Aurora Postcards",
+      "slug": "aurora-postcards",
+      "path": "experiments/aurora-postcards/",
+      "description": "Generate an animated northern sky, revisit it by seed, and save your favourite nights as postcards.",
+      "tags": ["webgl2", "generator", "animation"],
+      "accent": "#9ce8bc",
+      "art": "aurora"
+    },
+    {
       "title": "Birthday Cake Studio",
       "slug": "birthday-cake",
       "path": "experiments/birthday-cake/",
