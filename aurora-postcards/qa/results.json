@@ -1,0 +1,67 @@
+[
+  {
+    "name": "WebGL2 shader compiles and reduced motion starts paused",
+    "status": "passed"
+  },
+  {
+    "name": "PNG export contains a rendered frame; paused frames are identical",
+    "status": "passed",
+    "detail": "1222×605"
+  },
+  {
+    "name": "Same seed and settings reproduce pixels after reload",
+    "status": "passed"
+  },
+  {
+    "name": "New night changes seed and rendered scene",
+    "status": "passed"
+  },
+  {
+    "name": "Editable seed restores original scene",
+    "status": "passed"
+  },
+  {
+    "name": "Violet preset defaults and lake toggle update the scene",
+    "status": "passed"
+  },
+  {
+    "name": "Favourite survives reload and restores all settings and initial frame",
+    "status": "passed"
+  },
+  {
+    "name": "Play animates; pause freezes the exact frame",
+    "status": "passed"
+  },
+  {
+    "name": "Zero speed stops motion",
+    "status": "passed"
+  },
+  {
+    "name": "Favourite removal persists",
+    "status": "passed"
+  },
+  {
+    "name": "Responsive layout at 1440, 390, and 320 pixels without horizontal overflow",
+    "status": "passed"
+  },
+  {
+    "name": "Graphics context loss is reported and restoration recovers rendering",
+    "status": "passed"
+  },
+  {
+    "name": "No browser JavaScript or console errors",
+    "status": "passed"
+  },
+  {
+    "name": "Unavailable WebGL2 displays a clear fallback",
+    "status": "passed"
+  },
+  {
+    "name": "Disabled localStorage keeps the app usable and explains persistence limit",
+    "status": "passed"
+  },
+  {
+    "name": "Malformed stored JSON safely falls back to default sky",
+    "status": "passed"
+  }
+]

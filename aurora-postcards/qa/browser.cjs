@@ -1,0 +1,73 @@
+// Run against a local static server. Only QA needs Playwright; the app has no dependencies.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.AURORA_URL || 'http://127.0.0.1:8766';
+const out = process.env.AURORA_QA_OUTPUT || '/private/tmp/aurora-qa';
+const digest = buffer => createHash('sha256').update(buffer).digest('hex');
+const results = [];
+function pass(name, detail) { results.push({ name, status: 'passed', ...(detail ? { detail } : {}) }); console.log(`PASS ${name}${detail ? ': '+detail : ''}`); }
+(async () => {
+  await fs.mkdir(out, { recursive: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}:{}), args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  try {
+    const context = await browser.newContext({viewport:{width:1440,height:1100},reducedMotion:'reduce',acceptDownloads:true});
+    const page = await context.newPage();
+    const errors = []; page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+    await page.goto(base); await page.waitForFunction(()=>document.querySelector('#pause-text').textContent==='Play');
+    assert.equal(await page.locator('#render-error').isVisible(),false);
+    pass('WebGL2 shader compiles and reduced motion starts paused');
+    const exported = async () => {
+      const downloadPromise = page.waitForEvent('download'); await page.locator('#save-image').click();
+      const download = await downloadPromise; const buffer = await fs.readFile(await download.path());
+      assert.equal(buffer.subarray(1,4).toString(),'PNG');
+      return { buffer, hash:digest(buffer), name:download.suggestedFilename() };
+    };
+    const initial = await exported();
+    assert.ok(initial.buffer.length>10000); assert.ok(initial.name.endsWith('northern-001.png'));
+    const width=initial.buffer.readUInt32BE(16),height=initial.buffer.readUInt32BE(20); assert.ok(width*height<=1302000);
+    await fs.writeFile(path.join(out,'emerald.png'),initial.buffer);
+    assert.equal((await exported()).hash,initial.hash);
+    pass('PNG export contains a rendered frame; paused frames are identical',`${width}×${height}`);
+    await page.reload(); await page.waitForFunction(()=>document.querySelector('#pause-text').textContent==='Play');
+    assert.equal((await exported()).hash,initial.hash);pass('Same seed and settings reproduce pixels after reload');
+    await page.locator('#new-night').click();const newSeed=await page.locator('#seed').inputValue();assert.notEqual(newSeed,'northern-001');assert.notEqual((await exported()).hash,initial.hash);pass('New night changes seed and rendered scene');
+    await page.locator('#seed').fill('northern-001');await page.locator('#seed').press('Enter');assert.equal((await exported()).hash,initial.hash);pass('Editable seed restores original scene');
+    await page.locator('[value="violet"]').check();assert.equal(await page.locator('#reflection').isChecked(),true);assert.equal(await page.locator('#intensity').inputValue(),'72');
+    const violet=await exported();assert.notEqual(violet.hash,initial.hash);await fs.writeFile(path.join(out,'violet.png'),violet.buffer);
+    await page.locator('.toggle').click();assert.notEqual((await exported()).hash,violet.hash);await page.locator('.toggle').click();assert.equal((await exported()).hash,violet.hash);
+    pass('Violet preset defaults and lake toggle update the scene');
+    await page.locator('#intensity').evaluate(el=>{el.value='34';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#intensity').dispatchEvent('change');assert.equal(await page.locator('#intensity-value').textContent(),'34%');assert.notEqual((await exported()).hash,violet.hash);
+    await page.locator('#speed').evaluate(el=>{el.value='0.3';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#speed').dispatchEvent('change');
+    await page.locator('#seed').fill('a night in Zürich');await page.locator('#seed').press('Enter');
+    const favourite=await exported();await page.locator('#favourite').click();assert.equal(await page.locator('.favourite-card').count(),1);assert.equal(await page.locator('#favourite').getAttribute('aria-pressed'),'true');
+    await page.locator('#new-night').click();await page.locator('[value="storm"]').check();assert.equal(await page.locator('#intensity').inputValue(),'92');
+    const storm=await exported();await fs.writeFile(path.join(out,'storm.png'),storm.buffer);assert.notEqual(storm.hash,violet.hash);
+    await page.reload();await page.locator('.restore-favourite').click();assert.equal(await page.locator('#seed').inputValue(),'a night in Zürich');assert.equal(await page.locator('#intensity').inputValue(),'34');assert.equal(await page.locator('#speed').inputValue(),'0.3');assert.equal((await exported()).hash,favourite.hash);pass('Favourite survives reload and restores all settings and initial frame');
+    await page.locator('#pause').click();await page.waitForTimeout(700);const moving1=await exported();await page.waitForTimeout(700);const moving2=await exported();assert.notEqual(moving1.hash,moving2.hash);
+    await page.locator('#pause').click();const pausedFrame=await exported();await page.waitForTimeout(400);assert.equal((await exported()).hash,pausedFrame.hash);pass('Play animates; pause freezes the exact frame');
+    await page.locator('#speed').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#speed').dispatchEvent('change');await page.locator('#pause').click();const zeroSpeed=await exported();await page.waitForTimeout(400);assert.equal((await exported()).hash,zeroSpeed.hash);assert.equal(await page.locator('#motion-label').textContent(),'STILL SKY');pass('Zero speed stops motion');
+    await page.locator('.remove-favourite').click();assert.equal(await page.locator('.favourite-card').count(),0);await page.reload();assert.equal(await page.locator('.favourite-card').count(),0);pass('Favourite removal persists');
+    await page.locator('#seed').fill('   ');await page.locator('#seed').press('Enter');assert.equal(await page.locator('#seed').evaluate(e=>e.checkValidity()),false);
+    await page.locator('#seed').fill('northern-001');await page.locator('#seed').press('Enter');await page.locator('[value="violet"]').check();
+    await page.locator('#favourite').click();await page.screenshot({path:path.join(out,'desktop.png'),fullPage:true});
+    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+    await page.setViewportSize({width:320,height:740});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);pass('Responsive layout at 1440, 390, and 320 pixels without horizontal overflow');
+    await page.setViewportSize({width:1440,height:1100});
+    await page.evaluate(()=>{window.testLoseContext=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.testLoseContext.loseContext();});
+    await page.waitForFunction(()=>!document.querySelector('#render-error').hidden);assert.equal(await page.locator('#save-image').isDisabled(),true);
+    await page.evaluate(()=>window.testLoseContext.restoreContext());await page.waitForFunction(()=>document.querySelector('#render-error').hidden);assert.equal(await page.locator('#save-image').isDisabled(),false);pass('Graphics context loss is reported and restoration recovers rendering');
+    assert.deepEqual(errors,[]);pass('No browser JavaScript or console errors');
+    await context.close();
+    const unavailable=await browser.newContext({reducedMotion:'reduce'});await unavailable.addInitScript(()=>{const getContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:getContext.call(this,type,...args)}});
+    const fallback=await unavailable.newPage();await fallback.goto(base);assert.equal(await fallback.locator('#render-error').isVisible(),true);assert.equal(await fallback.locator('#save-image').isDisabled(),true);pass('Unavailable WebGL2 displays a clear fallback');await unavailable.close();
+    const storage=await browser.newContext({reducedMotion:'reduce'});await storage.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('storage disabled')};Storage.prototype.setItem=()=>{throw new Error('storage disabled')}});
+    const noStorage=await storage.newPage();await noStorage.goto(base);await noStorage.locator('#favourite').click();assert.equal(await noStorage.locator('.favourite-card').count(),1);assert.match(await noStorage.locator('#status').textContent(),/only for this visit/);pass('Disabled localStorage keeps the app usable and explains persistence limit');await storage.close();
+    const corrupt=await browser.newContext({reducedMotion:'reduce'});await corrupt.addInitScript(()=>localStorage.setItem('aurora-postcards:v1','{invalid'));
+    const corruptPage=await corrupt.newPage();await corruptPage.goto(base);assert.equal(await corruptPage.locator('#seed').inputValue(),'northern-001');assert.equal(await corruptPage.locator('#render-error').isVisible(),false);pass('Malformed stored JSON safely falls back to default sky');await corrupt.close();
+    await fs.writeFile(path.join(out,'results.json'),JSON.stringify(results,null,2));
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

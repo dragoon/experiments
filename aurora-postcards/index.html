@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a1b">
+  <meta name="description" content="A little window into the polar night. Generate, collect, and save your own animated aurora postcards.">
+  <title>Aurora Postcards — A study in northern light</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23101a1b'/%3E%3Cpath d='M7 28Q13 5 20 20T34 10' fill='none' stroke='%239ce8bc' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <a class="wordmark" href="./" aria-label="Aurora Postcards home"><span class="mark" aria-hidden="true">≈</span> FIELD NOTES <span class="wordmark-divider">/</span> THE NIGHT SKY</a>
+      <span class="edition">A GENERATIVE STUDY <span aria-hidden="true">↗</span></span>
+    </header>
+    <section class="introduction" aria-labelledby="title">
+      <div><p class="eyebrow">NO TWO NIGHTS ALIKE</p><h1 id="title">Aurora <em>Postcards.</em></h1></div>
+      <p class="intro-copy">A little window into the polar night.<br>Find a sky. Stay a while. Keep the light.</p>
+    </section>
+    <section class="postcard" aria-label="Generated aurora landscape">
+      <div class="scene" id="scene">
+        <canvas id="aurora" aria-label="Animated northern lights above a generated Arctic mountain landscape" role="img"></canvas>
+        <div class="scene-top" aria-hidden="true"><span class="scene-label">THE POLAR COLLECTION</span><span class="live-badge"><i id="motion-dot"></i><span id="motion-label">LIVE SKY</span></span></div>
+        <div class="scene-caption"><div><span class="scene-kicker">POSTCARD <span id="postcard-seed">001</span></span><h2 id="scene-title">Emerald Silence</h2></div><span class="scene-note" id="scene-note">Quiet curtains. An endless night.</span></div>
+        <div id="render-error" class="render-error" role="alert" hidden><h2>This sky needs WebGL2.</h2><p id="render-error-detail">Try a recent browser with graphics acceleration enabled.</p><button id="retry-render" type="button">Try again</button></div>
+      </div>
+      <div class="postcard-bar">
+        <span class="location"><span aria-hidden="true">✦</span> AN IMAGINED ARCTIC NIGHT</span>
+        <div class="scene-actions"><button id="pause" type="button" aria-pressed="false"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-text">Pause</span></button><button id="save-image" type="button"><span aria-hidden="true">↓</span> Save image</button><button id="favourite" type="button" aria-pressed="false"><span id="favourite-icon" aria-hidden="true">☆</span><span id="favourite-text">Favourite</span></button></div>
+      </div>
+    </section>
+    <section class="studio" aria-label="Create your night">
+      <div class="studio-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>A different kind of night.</h2></div><button class="new-night" id="new-night" type="button"><span aria-hidden="true">↻</span> New night</button></div>
+      <fieldset class="presets"><legend class="sr-only">Sky preset</legend>
+        <label class="preset"><input type="radio" name="preset" value="emerald" checked><span class="preset-orb emerald" aria-hidden="true"></span><span><strong>Emerald Silence</strong><small>Soft green · still mountains</small></span><span class="preset-check" aria-hidden="true">✓</span></label>
+        <label class="preset"><input type="radio" name="preset" value="violet"><span class="preset-orb violet" aria-hidden="true"></span><span><strong>Violet Lagoon</strong><small>Violet folds · mirrored water</small></span><span class="preset-check" aria-hidden="true">✓</span></label>
+        <label class="preset"><input type="radio" name="preset" value="storm"><span class="preset-orb storm" aria-hidden="true"></span><span><strong>Polar Storm</strong><small>Brighter lights · restless skies</small></span><span class="preset-check" aria-hidden="true">✓</span></label>
+      </fieldset>
+      <div class="adjustments">
+        <label class="range-control" for="intensity"><span>Intensity <output id="intensity-value" for="intensity">65%</output></span><input id="intensity" type="range" min="0" max="100" step="1" value="65"><span class="range-extremes"><span>Whisper</span><span>Radiant</span></span></label>
+        <label class="range-control" for="speed"><span>Motion <output id="speed-value" for="speed">0.6×</output></span><input id="speed" type="range" min="0" max="2" step="0.1" value="0.6"><span class="range-extremes"><span>Still</span><span>Restless</span></span></label>
+        <div class="reflection-control"><span>Landscape</span><label class="toggle"><input id="reflection" type="checkbox" role="switch"><span class="switch" aria-hidden="true"></span>Lake reflection</label><small>A second sky beneath your feet.</small></div>
+        <form id="seed-form" class="seed-control"><label for="seed">Night seed</label><div class="seed-field"><input id="seed" name="seed" type="text" maxlength="64" value="northern-001" autocomplete="off" spellcheck="false" required aria-describedby="seed-hint"><button type="submit" title="Apply seed" aria-label="Apply seed">↵</button></div><small id="seed-hint">A word or number. A place to return.</small></form>
+      </div>
+    </section>
+    <section class="collection" aria-labelledby="collection-title"><div class="collection-heading"><h2 id="collection-title">Nights to come back to <span id="favourite-count">00</span></h2><span>SAVED ON THIS DEVICE</span></div><p id="empty-collection">Some skies are worth keeping. Tap ☆ Favourite to start your collection.</p><ul id="favourites" class="favourites"></ul></section>
+    <footer><span>MADE OF MATH. MEANT FOR DAYDREAMING.</span><span>Take a breath. Look north. <span aria-hidden="true">✦</span></span></footer>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
