@@ -76,16 +76,16 @@ vec3 sky(vec2 p) {
     // Slight convergence towards the zenith gives the rays perspective.
     float rayX=x+h*(.13*sin(phase*.45)+.05*cos(phase*2.0));
     float drift=t*.07;
-    float fine=noise(vec2(rayX*270.0+key+drift,fi*5.1+u_seed.y));
-    float medium=noise(vec2(rayX*95.0+key-drift,fi*7.3+u_seed.y));
-    float threads=.24+.65*pow(fine,2.0)+.65*pow(medium,3.0);
+    float fine=noise(vec2(rayX*145.0+key+drift,fi*5.1+u_seed.y));
+    float medium=noise(vec2(rayX*46.0+key-drift,fi*7.3+u_seed.y));
+    float texture=.42+.14*fine+.20*medium;
     float broad=.3+.7*noise(vec2(rayX*9.0+key,t*.13+fi));
-    float body=exp(-max(h,0.0)/reach*3.2)*smoothstep(-.009,.018,h);
-    body*=1.0-smoothstep(reach*.65,reach*1.5,h);
-    float hem=exp(-abs(h-.009)*100.0)*.26;
-    float veil=exp(-abs(h-.045)*13.0)*.065;
+    // The curtain diffuses on both sides of the fold and reaches farther upward.
+    float spread=h<0.0 ? .05 : reach*.49;
+    float height=h/spread;
+    float body=exp(-height*height);
     float edgeFade=smoothstep(-1.35,-.9,x)*(1.0-smoothstep(.95,1.4,x));
-    float brightness=(body*threads+hem+veil)*broad*edgeFade;
+    float brightness=body*texture*broad*edgeFade;
     float purple=u_palette==1.0 ? smoothstep(-.015,.105,h)*.96 : smoothstep(.025,.23,h)*.48;
     vec3 green=mix(vec3(.16,.95,.47),vec3(.28,.9,.62),noise(vec2(key,2.0)));
     if(u_palette==2.0) green=vec3(.38,1.0,.44);
@@ -113,10 +113,10 @@ void main() {
     float depth=(waterline-p.y)/waterline;
     float ripple=sin(p.y*490.0+u_time*.45+noise(vec2(p.x*15.0,p.y*90.0))*4.0);
     vec2 reflected=vec2(p.x+ripple*.003*depth,2.0*waterline-p.y);
-    reflected.y+=sin(p.y*260.0+u_time*.25)*.0018*depth;
+    reflected.y+=sin(p.y*260.0+u_time*.25)*.0010*depth;
     col=sky(reflected)*mix(.55,.28,depth);
     col+=vec3(.008,.018,.025)*(1.0-depth);
-    col*=.91+.09*sin(p.y*620.0+ripple);
+    col*=.97+.03*sin(p.y*620.0+ripple);
   } else {col=sky(p);}
   float vignette=1.0-.24*pow(length((uv-.5)*vec2(1.0,.85)),1.4);
   col*=vignette;
