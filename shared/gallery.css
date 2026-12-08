@@ -117,6 +117,14 @@ h1 {
     linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
 }
 
+.machine-stitch-art {
+  background: #bfc7be url("../experiments/machine-stitch-studio/preview.jpg") center / cover no-repeat;
+}
+
+.stitch-art {
+  background: #2a4133 url("../experiments/stitch-sampler/preview.jpg") center / cover no-repeat;
+}
+
 .aurora-art {
   background: #0c1420 url("../experiments/aurora-postcards/preview.jpg") center / cover no-repeat;
 }

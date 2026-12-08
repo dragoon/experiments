@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20392e">
+  <meta name="description" content="Explore six hand-sewn stitches on a linen sampler and watch each one take shape in an embroidery hoop.">
+  <title>Stitch Sampler · Interactive Experiments</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="patterns.js"></script>
+  <script defer src="sampler.js"></script>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse">
+        <path d="M0 1h12 M0 5h12 M0 9.4h12 M1 0v12 M5.2 0v12 M9 0v12" stroke="#81683f" stroke-opacity=".16" stroke-width=".65"/>
+        <path d="M0 2.3h12 M0 6.5h12 M0 10.6h12 M2.4 0v12 M6.5 0v12 M10.3 0v12" stroke="#fffbea" stroke-opacity=".49" stroke-width=".85"/>
+        <path d="M1 1h2 M5 5h2 M9 9h2 M1 9v2 M9 5v2" stroke="#ae946b" stroke-opacity=".22"/>
+      </pattern>
+      <radialGradient id="linen" cx=".48" cy=".44" r=".63">
+        <stop stop-color="#f3e6c9"/><stop offset=".77" stop-color="#eaddbe"/><stop offset=".95" stop-color="#d8c59e"/><stop offset="1" stop-color="#b59a73"/>
+      </radialGradient>
+      <linearGradient id="wood" x2=".85" y2="1">
+        <stop stop-color="#f4d499"/><stop offset=".2" stop-color="#cb9257"/><stop offset=".47" stop-color="#ad713f"/><stop offset=".72" stop-color="#e8ba7e"/><stop offset="1" stop-color="#a36a41"/>
+      </linearGradient>
+      <linearGradient id="brass" x2="0" y2="1">
+        <stop stop-color="#8e733e"/><stop offset=".23" stop-color="#ebd8a1"/><stop offset=".47" stop-color="#be9e60"/><stop offset=".76" stop-color="#806638"/><stop offset="1" stop-color="#d5bb83"/>
+      </linearGradient>
+      <linearGradient id="steel" x2="0" y2="1">
+        <stop stop-color="#414542"/><stop offset=".38" stop-color="#fffdf0"/><stop offset=".65" stop-color="#a9aea2"/><stop offset="1" stop-color="#51544e"/>
+      </linearGradient>
+      <g id="flower" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#65764a" stroke-width="2.2">
+          <path d="M0 19Q-1 11 1 2 M-1 14Q-8 5 -13 8Q-12 14 -1 14 M0 10Q8 1 12 4Q10 10 0 10"/>
+        </g>
+        <g stroke="#a95146" stroke-width="2.4">
+          <path d="M0 1Q-10 -3 -7 -9Q-4 -10 0 -2Q-4 -13 0 -15Q5 -13 2 -3Q7 -11 10 -8Q11 -3 2 1Z"/>
+        </g>
+      </g>
+      <symbol id="replay-icon" viewBox="0 0 20 20">
+        <path d="M4 8a6 6 0 1 1 .3 5 M4 3.8V8h4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main class="desk">
+    <a class="back" href="../../"><span aria-hidden="true">←</span> Experiments</a>
+    <header class="masthead">
+      <div>
+        <h1>Stitch <i>Sampler</i></h1>
+        <p>Choose a stitch and watch the needlework up close.</p>
+      </div>
+      <svg class="spool" viewBox="0 0 180 76" fill="none" aria-hidden="true">
+        <path d="M93 47C62 35 65 72 38 63S47 38 53 49S34 76 8 64" stroke="#dca099" stroke-width="1.7"/>
+        <g transform="translate(118 34) rotate(24)" stroke-linejoin="round">
+          <rect x="-23" y="-22" width="46" height="44" rx="3" fill="#be8c60"/>
+          <path d="M-21 -18Q0 -23 21 -18V18Q0 23 -21 18Z" fill="#ab5449" stroke="#753e37"/>
+          <path d="M-20 -16l40 6m-40 -1 40 6m-40 -2 40 6m-40 -2 40 6m-40 -1 40 6m-38 0 35 5m-36 -30 38 1m-38 9 38 8" stroke="#dea199" stroke-width="1.6"/>
+          <rect x="-28" y="-25" width="56" height="7" rx="3" fill="#ddb180" stroke="#ad835a"/>
+          <rect x="-28" y="18" width="56" height="7" rx="3" fill="#ddb180" stroke="#ad835a"/>
+        </g>
+      </svg>
+    </header>
+    <div class="workspace">
+      <section class="detail" aria-labelledby="stitch-name">
+        <div class="stage">
+          <svg id="hoop" viewBox="0 0 560 454" role="img" aria-labelledby="stitch-name" aria-describedby="description">
+            <g id="clamp" stroke="#69512f" stroke-width="1.2" fill="url(#brass)">
+              <path d="M255 36v-19q0 -3 4 -3h6v22z M295 36V14h6q4 0 4 3v19z"/>
+              <rect x="251" y="16" width="64" height="5" rx="2"/>
+              <rect x="307" y="12" width="16" height="12" rx="2"/>
+              <path d="M310 14v8m3 -8v8m3 -8v8m3 -8v8" opacity=".6"/>
+            </g>
+            <circle cx="280" cy="231" r="206" fill="url(#wood)" stroke="#745132" stroke-width="1.8"/>
+            <g fill="none" stroke-width=".9">
+              <circle cx="280" cy="231" r="203.7" stroke="#ffe1a4" opacity=".8"/>
+              <circle cx="280" cy="231" r="201.7" stroke="#9f673f" opacity=".75"/>
+              <circle cx="280" cy="231" r="198.9" stroke="#e6b77e"/>
+              <circle cx="280" cy="231" r="196.3" stroke="#9f6c41"/>
+              <circle cx="280" cy="231" r="194.5" stroke="#fad7a3"/>
+            </g>
+            <circle cx="280" cy="231" r="192.6" fill="url(#linen)" stroke="#856841" stroke-width="2"/>
+            <circle cx="280" cy="231" r="192" fill="url(#weave)"/>
+            <circle cx="280" cy="231" r="177" fill="none" stroke="#a58b63" opacity=".55" stroke-width="1.2" stroke-dasharray="3 5" />
+            <use href="#flower" transform="translate(280 113) scale(.95)"/>
+            <text x="280" y="173" text-anchor="middle" id="stitch-name">Running stitch</text>
+            <g transform="translate(137.5 247) scale(.95)" id="work"></g>
+            <g transform="translate(280 340)" fill="none" stroke="#96835f" stroke-width="1.3" stroke-linecap="round">
+              <path d="M-28 0h15m26 0h15 M-6 0l6 -4 6 4 -6 4Z"/>
+            </g>
+          </svg>
+        </div>
+        <div class="transport">
+          <p id="description">Short, even dashes travel across the linen.</p>
+          <div class="controls">
+            <button id="toggle" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="play-icon"/></svg><span>Pause</span></button>
+            <button id="replay" type="button"><svg aria-hidden="true"><use href="#replay-icon"/></svg>Replay</button>
+          </div>
+          <div class="track" aria-hidden="true"><div id="progress"></div></div>
+        </div>
+      </section>
+      <section class="sheet" aria-labelledby="collection">
+        <div class="sheet-inner">
+          <div class="sheet-head"><h2 id="collection">Stitch collection</h2><span class="crosses" aria-hidden="true">×××</span></div>
+          <div id="picker" role="group" aria-labelledby="collection"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

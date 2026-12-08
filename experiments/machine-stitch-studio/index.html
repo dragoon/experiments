@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="description" content="Watch six garment seams form under a sewing machine, then flip the fabric to see the threadwork underneath.">
+  <title>Machine Stitch Studio · Interactive Experiments</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="seams.js" defer></script>
+  <script src="scene.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+<main>
+  <nav><a href="../../"><span aria-hidden="true">←</span> Experiments</a></nav>
+  <header class="mast">
+    <div><h1>Machine Stitch Studio</h1><p>Watch a garment seam take shape, then turn it over.</p></div>
+    <svg class="mast-stitches" viewBox="0 0 140 42" aria-hidden="true" fill="none" stroke-linecap="round">
+      <path d="M2 10h132" stroke="#363e42" stroke-width="2" stroke-dasharray="5 5"/>
+      <path d="M2 24l7 9 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10 7 -10 7 10" stroke="#b25332" stroke-width="2.5"/>
+    </svg>
+  </header>
+  <div class="studio">
+    <section class="viewer" aria-labelledby="garment">
+      <div class="stage">
+        <svg id="scene" viewBox="0 0 760 352" role="img" aria-labelledby="garment" aria-describedby="detail" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="face-label"><i></i><span id="face">Sewing face</span></div>
+        <button class="flip" id="flip" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5h11.5l-3-3m5.5 10H5.5l3 3M14.5 6.5l-3 3m-6 4 3-3"/></svg>Flip fabric</button>
+      </div>
+      <div class="caption">
+        <div class="stitch-type" id="type"></div>
+        <h2 id="garment">T-shirt side seam</h2>
+        <p id="detail"></p>
+      </div>
+      <div class="transport">
+        <button id="play" class="primary"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="play-shape"/></svg><span>Pause</span></button>
+        <button id="replay"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6.5 6.5 0 1 1-.2 5M4 2.8V7h4.3"/></svg>Replay</button>
+        <fieldset class="rates"><legend>Playback speed</legend><button type="button" aria-label="Half speed" data-rate=".5" aria-pressed="false">½×</button><button type="button" aria-label="Normal speed" data-rate="1" aria-pressed="true">1×</button></fieldset>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    </section>
+    <section class="library" aria-labelledby="library-title"><h2 id="library-title">Garment samples</h2><div id="samples" role="group" aria-labelledby="library-title"></div></section>
+  </div>
+</main>
+</body>
+</html>

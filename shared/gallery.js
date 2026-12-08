@@ -9,6 +9,14 @@
   }
 
   function artMarkup(experiment) {
+    if (experiment.art === "machine-stitches") {
+      return '<span class="card-art machine-stitch-art" aria-hidden="true"></span>';
+    }
+
+    if (experiment.art === "stitches") {
+      return '<span class="card-art stitch-art" aria-hidden="true"></span>';
+    }
+
     if (experiment.art === "aurora") {
       return '<span class="card-art aurora-art" aria-hidden="true"></span>';
     }
@@ -85,7 +93,7 @@
     `;
   }
 
-  fetch("manifest.json?v=26")
+  fetch("manifest.json?v=28")
     .then((response) => {
       if (!response.ok) throw new Error("Manifest unavailable");
       return response.json();
