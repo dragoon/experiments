@@ -46,18 +46,6 @@
       `;
     }
 
-    if (experiment.art === "bricks") {
-      return `
-        <span class="card-art bricks-art" aria-hidden="true">
-          <span class="mini-wall">
-            <span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span>
-          </span>
-        </span>
-      `;
-    }
-
     if (experiment.art === "lighthouse") {
       return `
         <span class="card-art lighthouse-art" aria-hidden="true">
@@ -97,7 +85,7 @@
     `;
   }
 
-  fetch("manifest.json?v=25")
+  fetch("manifest.json?v=26")
     .then((response) => {
       if (!response.ok) throw new Error("Manifest unavailable");
       return response.json();

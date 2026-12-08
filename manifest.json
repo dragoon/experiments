@@ -46,15 +46,6 @@
       "tags": ["audio", "canvas", "music"],
       "accent": "#f3c15f",
       "art": "piano"
-    },
-    {
-      "title": "Lego Tetris Wall",
-      "slug": "lego-tetris",
-      "path": "experiments/lego-tetris/",
-      "description": "A falling brick-piece wall builder where rows never disappear and each facade becomes a building.",
-      "tags": ["game", "canvas", "building"],
-      "accent": "#ff725c",
-      "art": "bricks"
     }
   ]
 }
