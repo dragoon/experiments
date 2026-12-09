@@ -14,7 +14,10 @@
   const scenes = [
     { file: "owl-creek", title: "Owl Creek", style: "Gouache", alt: "Two tawny owls beside a mountain creek at sunset." },
     { file: "moonlit-falls", title: "Moonlit Falls", style: "Cut paper", alt: "A white barn owl flies over a waterfall beneath a golden moon." },
-    { file: "wildflower-bend", title: "Wildflower Bend", style: "Watercolor", alt: "A fox crosses a log above a stream surrounded by alpine wildflowers." }
+    { file: "wildflower-bend", title: "Wildflower Bend", style: "Watercolor", alt: "A fox crosses a log above a stream surrounded by alpine wildflowers." },
+    { file: "morning-fetch", title: "Morning Fetch", style: "Wax crayon", alt: "A golden retriever carries a red ball across a daisy lawn, past two cats and a red lawn mower." },
+    { file: "puddle-patrol", title: "Puddle Patrol", style: "Clay diorama", alt: "A dachshund peers into a puddle while two cats lounge beside the porch and a green mower stands by the shed." },
+    { file: "orchard-at-dusk", title: "Orchard at Dusk", style: "Embroidery", alt: "A border collie watches two cats play with fallen apples beside a red reel mower in a twilight orchard." }
   ];
   // Each cut keeps the picture's 4:3 aspect ratio and uses 100-unit square pieces.
   const cuts = [4, 8, 12];
