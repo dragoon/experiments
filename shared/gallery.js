@@ -9,6 +9,10 @@
   }
 
   function artMarkup(experiment) {
+    if (experiment.art === "owl-creek") {
+      return '<span class="card-art owl-creek-art" aria-hidden="true"></span>';
+    }
+
     if (experiment.art === "machine-stitches") {
       return '<span class="card-art machine-stitch-art" aria-hidden="true"></span>';
     }
@@ -93,7 +97,7 @@
     `;
   }
 
-  fetch("manifest.json?v=28")
+  fetch("manifest.json?v=29")
     .then((response) => {
       if (!response.ok) throw new Error("Manifest unavailable");
       return response.json();

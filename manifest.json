@@ -3,6 +3,15 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "Owl Creek Jigsaw",
+      "slug": "owl-creek-jigsaw",
+      "path": "experiments/owl-creek-jigsaw/",
+      "description": "Explore three illustrated woodland jigsaws with 12, 48, or 108 pieces.",
+      "tags": ["jigsaw", "woodland", "play"],
+      "accent": "#e6ba83",
+      "art": "owl-creek"
+    },
+    {
       "title": "Machine Stitch Studio",
       "slug": "machine-stitch-studio",
       "path": "experiments/machine-stitch-studio/",

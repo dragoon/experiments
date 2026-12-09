@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f2e7">
+  <title>Owl Creek Jigsaw · Interactive Experiments</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="jigsaw.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="trees" viewBox="0 0 32 32"><path d="m12 3-7 10h4l-6 8h8v6h3v-6h7l-6-8h4ZM24 7l-4 6 4 6h-3l2 4h1v4h2v-4h5l-4-6h3Z" fill="currentColor"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 5h5v5m0-5-6 6M10 19H5v-5m0 5 6-6"/></symbol>
+    <symbol id="piece" viewBox="0 0 24 24"><path d="M4 8h5c-2-5 5-5 3 0h6v5c5-2 5 5 0 3v4H4v-5c4 2 4-5 0-3Z"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <a class="back" href="../../" aria-label="Experiments gallery" title="Experiments gallery"><svg aria-hidden="true"><use href="#trees"/></svg></a>
+      <div class="heading"><h1 id="title">Owl Creek</h1><p id="edition">Gouache · 48 pieces</p></div>
+      <button class="reference" id="reference" aria-label="Enlarge picture reference"><img src="owl-creek.webp" alt=""><span>Reference</span><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      <button id="choose" class="primary" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#piece"/></svg>Choose puzzle</button>
+    </header>
+    <section class="table" aria-label="Puzzle table">
+      <svg id="board" role="group" aria-label="Jigsaw pieces" aria-describedby="help keys">
+        <defs><pattern id="print" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"><image id="picture" preserveAspectRatio="none"/></pattern></defs>
+      </svg>
+    </section>
+    <footer>
+      <p id="help">Drag matching pieces together. Joined pieces move as one.</p>
+      <p id="keys" class="sr-only">Keyboard: tab to a piece, use arrow keys to move it, then press Enter to join. Hold Shift for larger steps.</p>
+      <span id="message" role="status"></span><button id="replay" class="primary" hidden>Play again ↻</button>
+      <div class="progress"><label for="meter">Connections</label><progress id="meter" max="47" value="0"></progress><output id="progress">0 / 47</output></div>
+    </footer>
+  </main>
+  <dialog aria-label="Picture reference" id="viewer">
+    <img id="full-picture" src="owl-creek.webp" alt="">
+    <form method="dialog"><span id="caption">Owl Creek</span><button class="primary" aria-label="Close picture reference">Close ×</button></form>
+  </dialog>
+  <dialog id="chooser" aria-labelledby="chooser-title">
+    <form id="settings">
+      <div class="dialog-head"><h2 id="chooser-title">Choose a puzzle</h2><button type="button" id="dismiss" aria-label="Close puzzle choices">×</button></div>
+      <fieldset class="scenes"><legend>Picture</legend><div id="scene-options"></div></fieldset>
+      <fieldset class="cuts"><legend>Pieces</legend><div id="cut-options"></div></fieldset>
+      <button class="primary apply" type="submit">Start puzzle</button>
+    </form>
+  </dialog>
+</body>
+</html>
