@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#151b17">
-  <meta name="description" content="Dress a lifelike 3D Christmas tree with glass baubles, ribbons, and wrapped presents.">
+  <meta name="description" content="Dress a lifelike 3D Christmas tree beside a glowing Christmas hearth with painted baubles, fluted glass, and wrapped presents.">
   <title>Christmas Tree Studio</title>
   <link rel="stylesheet" href="studio.css">
   <link rel="icon" href="data:,">
@@ -77,18 +77,6 @@
         </div>
 
         <div class="products" id="ornaments" role="group" aria-label="Ornaments">
-          <button type="button" class="product" data-ornament="bauble" aria-pressed="false">
-            <span class="product-art" aria-hidden="true"><i class="bauble-art"></i></span><span>Glass bauble</span>
-          </button>
-          <button type="button" class="product" data-ornament="bow" aria-pressed="false">
-            <span class="product-art" aria-hidden="true"><i class="bow-art"></i></span><span>Velvet bow</span>
-          </button>
-          <button type="button" class="product" data-ornament="cane" aria-pressed="false">
-            <span class="product-art" aria-hidden="true"><i class="cane-art"></i></span><span>Candy cane</span>
-          </button>
-          <button type="button" class="product" data-ornament="star" aria-pressed="false">
-            <span class="product-art" aria-hidden="true"><i class="star-art">★</i></span><span>Gold star</span>
-          </button>
         </div>
         <div class="products gifts" id="gifts" role="group" aria-label="Present size" hidden>
           <button type="button" class="product" data-size="small" aria-pressed="false">
@@ -106,6 +94,7 @@
           <div class="swatches" id="swatches" role="group" aria-labelledby="finish-heading"></div>
         </div>
 
+        <button class="layout-action" type="button" id="layout-action">Start with a bare tree</button>
         <div class="palette-foot">
           <span class="saved" id="save-status">Saved on this device</span>
           <span class="count" id="count">0 placed</span>

@@ -5,11 +5,38 @@ const STORAGE_KEY = "christmas-tree-studio:v1";
 const MAX_UNDO = 45;
 const byId = id => document.getElementById(id);
 
+function festiveLayout(anchors) {
+  const items = [{ id: "starter-star", type: "star", variant: "champagne", anchor: "top" }];
+  const styles = [
+    ["painted", "cranberry"], ["fluted", "champagne"], ["bauble", "cranberry"],
+    ["finial", "ice"], ["bell", "champagne"], ["painted", "pine"], ["bow", "cranberry"]
+  ];
+  // Wind around the outside of the fir, using real attachment points for every piece.
+  const branches = [...anchors].filter(([id]) => id.endsWith("-tip"));
+  for (let i = 0; i < 28; i++) {
+    const height = 0.40 + i * 0.058;
+    const angle = i * 2.4 + 1.25;
+    const [type, variant] = styles[i % styles.length];
+    const targetRadius = (2.22 - height) * 0.50;
+    const targetX = Math.cos(angle) * targetRadius, targetZ = Math.sin(angle) * targetRadius;
+    const score = ([, p]) => (p.x - targetX) ** 2 + 2 * (p.y - height) ** 2 + (p.z - targetZ) ** 2;
+    const nearest = branches.sort((a, b) => score(a) - score(b)).find(([anchor]) =>
+      !placementError({ type, variant, anchor }, items, anchors));
+    if (nearest) items.push({ id: `starter-${i}`, type, variant, anchor: nearest[0] });
+  }
+  for (const [size, variant, x, z] of [["large", "pine", -0.59, 0.36],
+    ["small", "kraft", -0.39, 0.63], ["medium", "cranberry", 0.49, 0.31]]) {
+    items.push({ id: `starter-${size}`, type: "gift", size, variant, x, z });
+  }
+  return items;
+}
+
 function restore(anchors) {
   const layout = { items: [], lights: true };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || !Array.isArray(saved.items)) return layout;
+    if (!saved) return { ...layout, items: festiveLayout(anchors) };
+    if (!Array.isArray(saved.items)) return layout;
     layout.lights = saved.lights !== false;
     const ids = new Set();
     for (const item of saved.items) {
@@ -40,7 +67,19 @@ export function start() {
   const lightsButton = byId("lights");
   const saveStatus = byId("save-status");
   const variants = byId("swatches");
-  const ornamentButtons = [...document.querySelectorAll("[data-ornament]")];
+  const ornamentButtons = Object.entries(ORNAMENTS).map(([type, ornament], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "product";
+    button.dataset.ornament = type;
+    const art = document.createElement("span");
+    art.className = "ornament-art";
+    art.setAttribute("aria-hidden", "true");
+    art.style.backgroundPosition = `${index % 4 * 100 / 3}% ${Math.floor(index / 4) * 100}%`;
+    button.append(art, document.createTextNode(ornament.label));
+    return button;
+  });
+  byId("ornaments").replaceChildren(...ornamentButtons);
   const sizeButtons = [...document.querySelectorAll("[data-size]")];
   const tabs = [...document.querySelectorAll("[data-tab]")];
   const touchLayout = matchMedia("(pointer: coarse)").matches;
@@ -49,7 +88,7 @@ export function start() {
   let layout = restore(scene.anchors);
   let idSequence = Date.now();
   let defaultWrap = "cranberry";
-  const finishChoices = { bauble: "cranberry", bow: "cranberry", cane: "cranberry", star: "champagne" };
+  const finishChoices = Object.fromEntries(Object.entries(ORNAMENTS).map(([type, ornament]) => [type, ornament.variants[0]]));
 
   let tab = "ornaments";
   let tool = null;
@@ -81,6 +120,7 @@ export function start() {
     for (const button of sizeButtons) setPressed(button, tool?.type === "gift" && tool.size === button.dataset.size && !changing);
     byId("selected").hidden = !item || Boolean(changing);
     if (item) byId("selected-name").textContent = decorationName(item);
+    byId("layout-action").textContent = layout.items.length ? "Start with a bare tree" : "Add a festive mix";
     undoButton.disabled = undo.length === 0;
     setPressed(lightsButton, layout.lights);
     byId("count").textContent = `${layout.items.length} placed`;
@@ -219,6 +259,12 @@ export function start() {
     commit({ ...layout, items });
     cancel(`${decorationName(item)} ${moving ? "moved" : "placed"}.`);
   }
+
+  byId("layout-action").addEventListener("click", () => {
+    const items = layout.items.length ? [] : festiveLayout(scene.anchors);
+    commit({ ...layout, items });
+    cancel(items.length ? "Festive mix added." : "Tree cleared. Use Undo to bring back your decorations.");
+  });
 
   function undoLastEdit() {
     if (!undo.length) return;

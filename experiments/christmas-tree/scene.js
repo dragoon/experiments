@@ -5,7 +5,7 @@ import { buildRoom } from "./room.js";
 import { buildTree, makeTreeLights } from "./tree.js";
 import { createDecorationFactory, decorationPosition, ORNAMENTS, SIZES } from "./decorations.js";
 
-const CAMERA_HOME = new THREE.Vector3(0.79, 1.59, 3.56);
+const CAMERA_HOME = new THREE.Vector3(0.33, 1.52, 3.71);
 const CAMERA_TARGET = new THREE.Vector3(0, 1.16, 0);
 const GOOD = 0xffd094;
 const INVALID = 0xff846c;
@@ -21,7 +21,7 @@ export function createScene(canvas, compact) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.7));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.99;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -35,7 +35,7 @@ export function createScene(canvas, compact) {
   environment.dispose();
   pmrem.dispose();
 
-  const warm = new THREE.DirectionalLight(0xffd6ac, 1.79);
+  const warm = new THREE.DirectionalLight(0xffd6ac, 1.48);
   warm.position.set(2.35, 4.2, 1.90);
   warm.castShadow = true;
   const shadow = warm.shadow;
@@ -46,7 +46,7 @@ export function createScene(canvas, compact) {
   shadow.bias = -0.00028;
   shadow.radius = 3;
   warm.target.position.y = 0.75;
-  const windowLight = new THREE.DirectionalLight(0x9bbaff, 1.05);
+  const windowLight = new THREE.DirectionalLight(0x9bbaff, 0.86);
   windowLight.position.set(-3.4, 2.8, -3.70);
   const frontFill = new THREE.DirectionalLight(0xffe4c6, 0.27);
   frontFill.position.set(-2.40, 1.35, 2.65);
@@ -89,21 +89,39 @@ export function createScene(canvas, compact) {
   controls.zoomSpeed = 0.79;
   controls.update();
 
-  function frameScene() {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const viewport = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const fireBounds = new THREE.Sphere(new THREE.Vector3(-2.06,.75,-3.8),.94);
+  let inView = true;
+  let emberTimer;
+  function frameScene(now) {
     frame = 0;
     controls.update();
     if (marker.visible && marker.userData.billboard) marker.quaternion.copy(camera.quaternion);
     if (selectionIndicator.visible && selectionIndicator.userData.billboard) {
       selectionIndicator.quaternion.copy(camera.quaternion);
     }
-    room.update(camera);
+    const hearthVisible = room.update(camera, still.matches ? 1 : now / 1000);
     renderer.render(scene, camera);
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    viewport.setFromProjectionMatrix(projection);
+    clearTimeout(emberTimer);
+    if (inView && !document.hidden && !still.matches && hearthVisible && viewport.intersectsSphere(fireBounds)) {
+      emberTimer = setTimeout(draw, 100);
+    }
   }
 
   function draw() {
     if (!frame) frame = requestAnimationFrame(frameScene);
   }
   controls.addEventListener("change", draw);
+  still.addEventListener("change", draw);
+  document.addEventListener("visibilitychange", draw);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    draw();
+  }).observe(canvas);
   const resize = () => {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);

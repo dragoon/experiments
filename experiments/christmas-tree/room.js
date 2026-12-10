@@ -1,32 +1,11 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { material, box, softBox } from "./room-geometry.js";
+import { ENTRY, addHall, addCoffeeTable, addSideboard, addFloorLamp, addLogBasket, wallpaper } from "./interior.js";
 import { makeTexture, seededRandom } from "./tree.js";
 
-const BOX = new THREE.BoxGeometry(1, 1, 1);
+import { buildHearth } from "./hearth.js";
+
 const FLOOR_EDGE = 4.55;
-
-function material(color, properties = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.82, ...properties });
-}
-
-function box(parent, width, height, depth, x, y, z, surface, shadow = false) {
-  const mesh = new THREE.Mesh(BOX, surface);
-  mesh.scale.set(width, height, depth);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = shadow;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function softBox(parent, size, position, surface, radius) {
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(...size, 4, radius), surface);
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
 
 function floorTexture() {
   const random = seededRandom(901);
@@ -97,10 +76,10 @@ function addRug(scene) {
   const map = makeTexture(768, 768, (ctx, width, height) => {
     const cx = width / 2;
     const cy = height / 2;
-    ctx.fillStyle = "#675043";
+    ctx.fillStyle = "#803f41";
     ctx.fillRect(0, 0, width, height);
     for (let row = 0; row < height; row += 2) {
-      ctx.fillStyle = row % 4 ? "#766356" : "#584a40";
+      ctx.fillStyle = row % 4 ? "#a25c50" : "#673530";
       ctx.fillRect(0, row, width, 0.65);
     }
     for (let fleck = 0; fleck < 41000; fleck++) {
@@ -258,7 +237,7 @@ function addCurtains(scene) {
 
 function lampTable(scene) {
   const group = new THREE.Group();
-  group.position.set(1.52, 0, -2.94);
+  group.position.set(3.52, 0, -2.68);
   group.rotation.y = 0.18;
   scene.add(group);
   const walnut = material(0x694631, { roughness: 0.52 });
@@ -296,7 +275,7 @@ function lampTable(scene) {
     rim.position.set(0.10, y, -0.06);
     group.add(rim);
   }
-  const point = new THREE.PointLight(0xffb878, 13.5, 4);
+  const point = new THREE.PointLight(0xffb878, 5.8, 4);
   point.position.set(0.10, 1.00, -0.061);
   group.add(point);
 
@@ -316,10 +295,10 @@ function lampTable(scene) {
 
 function makeChair(scene) {
   const chair = new THREE.Group();
-  chair.position.set(2.17, 0, -2.55);
-  chair.rotation.y = -0.52;
+  chair.position.set(2.77, 0, -2.54);
+  chair.rotation.y = -0.33;
   scene.add(chair);
-  const upholstery = fabricTexture("#5b5747", "rgba(173,152,113,.12)", 858);
+  const upholstery = fabricTexture("#7e343c", "rgba(173,152,113,.12)", 858);
   const cloth = material(0xffffff, { map: upholstery, bumpMap: upholstery, bumpScale: 0.004 });
   const feet = material(0x553b2c);
   for (const x of [-0.31, 0.31]) {
@@ -332,7 +311,7 @@ function makeChair(scene) {
   softBox(chair, [0.80, 0.77, 0.215], [0, 0.64, -0.29], cloth, 0.099).rotation.x = -0.12;
   softBox(chair, [0.65, 0.14, 0.65], [0, 0.45, 0.037], cloth, 0.058);
   for (const x of [-0.369, 0.369]) softBox(chair, [0.17, 0.34, 0.73], [x, 0.53, 0.015], cloth, 0.081);
-  const pillow = fabricTexture("#74554b", "rgba(207,160,133,.18)", 7879);
+  const pillow = fabricTexture("#b8a174", "rgba(207,160,133,.18)", 7879);
   const cushion = softBox(chair, [0.41, 0.39, 0.16], [-0.08, 0.668, -0.16],
     material(0xffffff, { map: pillow, bumpMap: pillow, bumpScale: 0.005 }), 0.078);
   cushion.rotation.set(-0.19, -0.15, -0.15);
@@ -376,40 +355,159 @@ function picture(scene, x, y, width, height, seed) {
   scene.add(art);
 }
 
+function addSettee(scene) {
+  const settee = new THREE.Group();
+  settee.position.set(-1.56,0,3.66);
+  settee.rotation.y = Math.PI;
+  scene.add(settee);
+  const feet = material(0x583c30);
+  const linen = fabricTexture("#6c8273", "rgba(214,208,167,.16)", 987);
+  const cloth = material(0xffffff, {map:linen, bumpMap:linen, bumpScale:.004});
+  for (const x of [-.94,.94]) for (const z of [-.30,.32]) {
+    box(settee,.09,.22,.08,x,.11,z,feet);
+  }
+  softBox(settee,[2.14,.23,.85],[0,.29,0],cloth,.07);
+  softBox(settee,[2.11,.71,.23],[0,.65,-.32],cloth,.105).rotation.x = -.10;
+  for (const side of [-1,1]) {
+    softBox(settee,[.87,.16,.69],[side*.44,.46,.055],cloth,.06);
+    softBox(settee,[.21,.39,.82],[side*.98,.53,0],cloth,.09);
+    const pillow = softBox(settee,[.37,.39,.15],[side*.73,.67,-.13],material(0x98454a),.06);
+    pillow.rotation.set(-.20,side*.15,-side*.22);
+  }
+  return settee;
+}
+
+function furnitureShadows(placements) {
+  const map = makeTexture(128,128,(ctx) => {
+    const shade=ctx.createRadialGradient(64,64,3,64,64,64);
+    shade.addColorStop(0,"rgba(40,23,18,.58)");
+    shade.addColorStop(.55,"rgba(40,23,18,.38)");
+    shade.addColorStop(1,"rgba(40,23,18,0)");
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,128,128);
+  });
+  const surface = new THREE.MeshBasicMaterial({ map, transparent:true, depthWrite:false, toneMapped:false });
+  const plane = new THREE.PlaneGeometry(1,1);
+  for (const [prop,width,depth] of placements) {
+    const shadow = new THREE.Mesh(plane,surface);
+    shadow.rotation.x = -Math.PI/2;
+    shadow.scale.set(width,depth,1);
+    shadow.position.y=.005;
+    prop.add(shadow);
+  }
+}
+
+function bookcase(scene) {
+  const shelf = new THREE.Group();
+  shelf.position.set(-4.04, 0, -.21);
+  shelf.rotation.y = Math.PI / 2;
+  scene.add(shelf);
+  const oak = material(0x795339);
+  box(shelf, 1.86, 1.88, .065, 0, .97, -.17, material(0x503b2c));
+  for (const x of [-.91,.91]) box(shelf,.07,1.91,.37,x,.97,0,oak);
+  const cloth = [0x873e3e,0x3a5650,0x506579,0xac8758,0x5d4840].map(tint => material(tint));
+  const gilt = material(0xd1ad72);
+  const random = seededRandom(229);
+  for (let row=0; row<4; row++) {
+    const y = .11 + row*.445;
+    box(shelf,1.84,.053,.39,0,y,0,oak);
+    let x = -.84 + random()*.13;
+    for (let i=0; i<13 && x<.78; i++) {
+      const w = .055+random()*.075, h=.20+random()*.16;
+      const z = .015+random()*.035;
+      box(shelf,w,h,.24,x+w/2,y+.028+h/2,z,cloth[(row*3+i)%cloth.length]);
+      box(shelf,w*.77,.013,.004,x+w/2,y+h*.75,z+.122,gilt);
+      x += w+.009 + (i===5 ? .13 : 0);
+    }
+  }
+  box(shelf,1.98,.077,.44,0,1.94,0,oak);
+  return shelf;
+}
+
+function windowBench(scene) {
+  const bench = new THREE.Group();
+  bench.position.set(3.30,0,-3.90);
+  scene.add(bench);
+  const wood = material(0x725039);
+  for (const x of [-.81,.81]) for (const z of [-.20,.20]) {
+    box(bench,.07,.39,.07,x,.20,z,wood);
+  }
+  softBox(bench,[1.86,.12,.54],[0,.42,0],wood,.035);
+  softBox(bench,[1.78,.13,.52],[0,.53,0],material(0x566d56),.052);
+  const cushion = material(0xa64949);
+  for (const x of [-.60,.65]) {
+    const pillow = softBox(bench,[.36,.27,.14],[x,.70,-.12],cushion,.055);
+    pillow.rotation.z = x*.19;
+  }
+  return bench;
+}
+
 export function buildRoom(scene) {
   const walls = new THREE.Group();
   scene.add(walls);
-  const plaster = fabricTexture("#494e44", "rgba(175,168,142,.022)", 1002);
+  const plaster = wallpaper();
   plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping;
-  plaster.repeat.set(3, 3);
+  plaster.repeat.set(8, 3.2);
   const wall = material(0xffffff, { map: plaster, bumpMap: plaster, bumpScale: 0.0010 });
   const lowerWall = material(0x4e574d);
   const trim = material(0x63675a, { roughness: 0.61 });
-  const skirting = material(0x484c41, { roughness: 0.68 });
+  const skirting = material(0x353c32, { roughness: 0.68 });
   for (let side = 0; side < 4; side++) {
     const plane = new THREE.Group();
     plane.rotation.y = side * Math.PI / 2;
     walls.add(plane);
-    box(plane, 9.2, 3.70, 0.12, 0, 1.85, -FLOOR_EDGE, wall);
-    box(plane, 9.1, 0.71, 0.075, 0, 0.39, -4.455, lowerWall);
-    box(plane, 9.1, 0.055, 0.111, 0, 0.735, -4.43, trim);
-    box(plane, 9.1, 0.11, 0.107, 0, 0.055, -4.432, skirting);
-    box(plane, 9.1, 0.062, 0.113, 0, 3.35, -4.432, trim);
-    for (let panel = -5; panel <= 5; panel++) {
-      box(plane, 0.036, 0.57, 0.027, panel * 0.81, 0.407, -4.403, trim);
+    const halfWall = FLOOR_EDGE + 0.05;
+    const leftJamb = ENTRY.x - ENTRY.width / 2;
+    const rightJamb = ENTRY.x + ENTRY.width / 2;
+    const spans = side === 0 ? [[-halfWall, leftJamb], [rightJamb, halfWall]] : [[-halfWall, halfWall]];
+    function wallpaperPanel(left, right, bottom, top) {
+      const map = plaster.clone();
+      map.repeat.set(8 * (right - left) / (2 * halfWall), 3.2 * (top - bottom) / 3.70);
+      map.offset.set(8 * (left + halfWall) / (2 * halfWall), 3.2 * bottom / 3.70);
+      const finish = wall.clone();
+      finish.map = map;
+      box(plane, right - left, top - bottom, 0.12, (left + right) / 2, (top + bottom) / 2, -FLOOR_EDGE, finish);
     }
+    for (const [left, right] of spans) {
+      const width = right - left, x = (left + right) / 2;
+      wallpaperPanel(left, right, 0, 3.70);
+      box(plane, width, 0.71, 0.075, x, 0.39, -4.455, lowerWall);
+      box(plane, width, 0.055, 0.111, x, 0.735, -4.43, trim);
+      box(plane, width, 0.11, 0.107, x, 0.055, -4.432, skirting);
+      for (let panel = -5; panel <= 5; panel++) {
+        const panelX = panel * 0.81;
+        if (panelX > left + 0.02 && panelX < right - 0.02)
+          box(plane, 0.036, 0.57, 0.027, panelX, 0.407, -4.403, trim);
+      }
+    }
+    if (side === 0) wallpaperPanel(leftJamb, rightJamb, ENTRY.height, 3.70);
+    box(plane, 9.1, 0.062, 0.113, 0, 3.35, -4.432, trim);
   }
 
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(9.3, 9.3), material(0x56534b));
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = 3.67;
   scene.add(ceiling);
-  makeWindow(scene);
-  addCurtains(scene);
-  picture(scene, 0.94, 2.23, 0.53, 0.67, 251);
-  picture(scene, 1.66, 2.03, 0.38, 0.48, 652);
+  const windowBay = new THREE.Group();
+  windowBay.scale.x = 0.67;
+  windowBay.position.x = 4.57;
+  scene.add(windowBay);
+  makeWindow(windowBay);
+  addCurtains(windowBay);
+  const sideWindow = new THREE.Group();
+  sideWindow.rotation.y = Math.PI / 2;
+  sideWindow.position.z = 0.69;
+  scene.add(sideWindow);
+  makeWindow(sideWindow);
+  addCurtains(sideWindow);
+  const artWall = new THREE.Group();
+  artWall.rotation.y = Math.PI;
+  scene.add(artWall);
+  picture(artWall, 1.96, 1.97, 0.79, 1.05, 251);
+  picture(artWall, 1.09, 1.84, 0.54, 0.74, 652);
 
   const wood = floorTexture();
+  addHall(scene, wood, FLOOR_EDGE);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.28, 9.28),
     material(0xffffff, { map: wood, bumpMap: wood, bumpScale: 0.007, roughness: 0.64 }));
   floor.rotation.x = -Math.PI / 2;
@@ -417,9 +515,16 @@ export function buildRoom(scene) {
   scene.add(floor);
   addRug(scene);
 
-  const furniture = [lampTable(scene), makeChair(scene)];
+  const hearth = buildHearth(scene, box, material);
+  const table = lampTable(scene), chair = makeChair(scene), shelf = bookcase(scene);
+  const bench = windowBench(scene), settee = addSettee(scene);
+  const coffeeTable = addCoffeeTable(scene), sideboard = addSideboard(scene);
+  const floorLamp = addFloorLamp(scene), basket = addLogBasket(scene);
+  furnitureShadows([[floorLamp,0.84,0.84],[basket,0.81,0.84],[coffeeTable,2.08,1.20],[sideboard,2.55,1.21],[table,1.25,1.1],[chair,1.46,1.34],[shelf,2.62,1.05],
+    [bench,2.46,1.18],[settee,3.08,1.69],[hearth.group,3.04,1.79]]);
+  const furniture = [table, chair, shelf, bench, settee, coffeeTable, sideboard, floorLamp, basket, hearth.group];
   return {
-    update(camera) {
+    update(camera, time) {
       // Keep foreground furniture out of the camera during a full turn.
       for (const prop of furniture) {
         const radius = Math.hypot(prop.position.x, prop.position.z);
@@ -427,6 +532,8 @@ export function buildRoom(scene) {
         const viewRadius = Math.hypot(camera.position.x, camera.position.z);
         prop.visible = viewRadius < radius - 0.48 || projection / (radius * viewRadius) < 0.94;
       }
+      hearth.update(time);
+      return hearth.group.visible && camera.position.distanceToSquared(hearth.group.position) > 1;
     }
   };
 }

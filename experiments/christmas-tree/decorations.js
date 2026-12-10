@@ -3,7 +3,11 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { makeTexture, seededRandom, STAND_RADIUS } from "./tree.js";
 
 export const ORNAMENTS = {
-  bauble: { label: "Glass bauble", radius: 0.046, drop: 0.092, variants: ["cranberry", "champagne", "pine"] },
+  bauble: { label: "Glass bauble", radius: 0.046, drop: 0.092, variants: ["cranberry", "champagne", "pine", "ice", "pearl"] },
+  fluted: { label: "Fluted bauble", radius: 0.055, drop: 0.095, variants: ["champagne", "ice", "cranberry", "pearl"] },
+  painted: { label: "Painted bauble", radius: 0.054, drop: 0.094, variants: ["pine", "cranberry", "ice"] },
+  finial: { label: "Glass finial", radius: 0.061, drop: 0.105, variants: ["ice", "cranberry", "champagne"] },
+  bell: { label: "Sleigh bell", radius: 0.047, drop: 0.081, variants: ["champagne", "pearl", "cranberry"] },
   bow: { label: "Velvet bow", radius: 0.055, drop: 0.054, variants: ["cranberry", "champagne", "pine"] },
   cane: { label: "Candy cane", radius: 0.040, drop: 0.097, variants: ["cranberry"] },
   star: { label: "Gold star", radius: 0.086, drop: -0.082, variants: ["champagne"] }
@@ -17,6 +21,8 @@ export const FINISHES = {
   cranberry: { label: "Cranberry", color: 0x9e2836, swatch: "#c34b57", ribbon: 0xe6bc76 },
   champagne: { label: "Champagne", color: 0xcda15f, swatch: "#e3ba7e", ribbon: 0x974b3d },
   pine: { label: "Pine green", color: 0x376350, swatch: "#598975", ribbon: 0xc7a170 },
+  ice: { label: "Glacier blue", color: 0x619bbb, swatch: "#85b9d1" },
+  pearl: { label: "Winter pearl", color: 0xe4d9be, swatch: "#eee3ce" },
   kraft: { label: "Kraft paper", color: 0xbc9467, swatch: "#c3986c", ribbon: 0x9c3741 }
 };
 export const WRAPPINGS = ["cranberry", "pine", "kraft"];
@@ -194,6 +200,70 @@ function wrapGift(group, size, variant) {
   fold.castShadow = false;
 }
 
+function patternedGlass(finish) {
+  return makeTexture(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = new THREE.Color(finish.color).getStyle();
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#efcf86";
+    for (const y of [82, 91, 158, 170]) ctx.fillRect(0, y, w, 3);
+    ctx.strokeStyle = "#fff1cc";
+    ctx.lineWidth = 3.5;
+    for (let x = 0; x <= w; x += 64) {
+      ctx.beginPath();
+      for (const [dx, dy] of [[0, -22], [19, 0], [0, 22], [-19, 0], [0, -22]]) {
+        ctx.lineTo(x + dx, h / 2 + dy);
+      }
+      ctx.stroke();
+      ctx.fillRect(x - 3, h / 2 - 3, 6, 6);
+      ctx.fillRect(x + 30, h / 2 - 2, 4, 4);
+    }
+  });
+}
+
+function turnedGlass(profile, segments = 48) {
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+}
+
+function glassOrnament(group, type, finish) {
+  hook(group);
+  mesh(group, new THREE.CylinderGeometry(0.011, 0.014, 0.013, 14), BRASS, [0, -0.036, 0]);
+  mesh(group, new THREE.TorusGeometry(0.0062, 0.00155, 5, 12), BRASS, [0, -0.028, 0]);
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: finish.color, metalness: type === "bell" ? 0.79 : 0.52, roughness: 0.20,
+    clearcoat: 1, clearcoatRoughness: 0.10, envMapIntensity: 1.32
+  });
+  if (type === "bell") {
+    glass.side = THREE.DoubleSide;
+    mesh(group, turnedGlass([[0.043,-0.111],[0.046,-0.108],[0.046,-0.103],[0.039,-0.098],
+      [0.032,-0.081],[0.029,-0.059],[0.023,-0.048],[0.010,-0.040],[0,-0.039]]), glass);
+    mesh(group, new THREE.SphereGeometry(0.010, 12, 8), BRASS, [0,-0.111,0]);
+    return;
+  }
+  if (type === "finial") {
+    mesh(group, turnedGlass([[0,-0.181],[0.008,-0.161],[0.012,-0.141],[0.021,-0.131],
+      [0.026,-0.125],[0.019,-0.120],[0.023,-0.114],[0.038,-0.101],[0.042,-0.090],
+      [0.039,-0.079],[0.029,-0.066],[0.015,-0.055],[0.011,-0.041],[0,-0.039]]), glass);
+    return;
+  }
+  const radius = type === "bauble" ? 0.046 : 0.053;
+  const geometry = new THREE.SphereGeometry(radius, type === "fluted" ? 96 : 32, 28);
+  if (type === "fluted") {
+    const points = geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), z = points.getZ(i);
+      const fold = 0.94 + 0.075 * Math.cos(16 * Math.atan2(z, x) + 0.7 * points.getY(i) / radius);
+      points.setXYZ(i, x * fold, points.getY(i), z * fold);
+    }
+    geometry.computeVertexNormals();
+  }
+  if (type === "painted") {
+    glass.map = patternedGlass(finish);
+    glass.color.setHex(0xffffff);
+    glass.roughness = 0.32;
+  }
+  mesh(group, geometry, glass, [0, -0.041 - radius, 0]);
+}
+
 export function createDecorationFactory() {
   const prototypes = new Map();
   function createPrototype(item) {
@@ -202,15 +272,8 @@ export function createDecorationFactory() {
     if (item.type === "gift") {
       wrapGift(group, item.size, item.variant);
     }
-    if (item.type === "bauble") {
-      hook(group);
-      const glass = new THREE.MeshPhysicalMaterial({
-        color: finish.color, metalness: 0.48, roughness: 0.19, clearcoat: 1, clearcoatRoughness: 0.10,
-        envMapIntensity: 1.32
-      });
-      mesh(group, new THREE.SphereGeometry(0.046, 26, 18), glass, [0, -0.087, 0]).scale.y = 1.04;
-      mesh(group, new THREE.CylinderGeometry(0.011, 0.013, 0.013, 14), BRASS, [0, -0.036, 0]);
-      mesh(group, new THREE.TorusGeometry(0.0062, 0.00155, 5, 12), BRASS, [0, -0.028, 0]);
+    if (["bauble", "fluted", "painted", "finial", "bell"].includes(item.type)) {
+      glassOrnament(group, item.type, finish);
     }
     if (item.type === "bow") {
       hook(group);

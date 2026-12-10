@@ -315,8 +315,8 @@ export function makeTreeLights(anchors) {
   const points = new THREE.Points(
     new THREE.BufferGeometry().setFromPoints(bulbs),
     new THREE.PointsMaterial({
-      size: 0.077, map: glowTexture, transparent: true, depthWrite: false,
-      blending: THREE.AdditiveBlending, opacity: 0.81, toneMapped: false
+      size: 0.11, map: glowTexture, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: 0.94, toneMapped: false
     })
   );
   const group = new THREE.Group();

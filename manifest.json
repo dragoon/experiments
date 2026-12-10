@@ -6,7 +6,7 @@
       "title": "Christmas Tree Studio",
       "slug": "christmas-tree",
       "path": "experiments/christmas-tree/",
-      "description": "Hang ornaments on a lifelike 3D fir and arrange wrapped presents in a cozy winter room.",
+      "description": "Decorate a fir by the fireplace with fluted glass, painted baubles, velvet bows, and wrapped presents.",
       "tags": ["three.js", "decoration", "winter"],
       "accent": "#e4bb7e",
       "art": "christmas-tree"

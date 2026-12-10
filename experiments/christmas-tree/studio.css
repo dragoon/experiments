@@ -274,44 +274,26 @@ h1 {
 .product[aria-pressed="true"] { border-color: var(--gold); background-color: #374237; color: #fff1d6; }
 .product-art { position: relative; display: grid; place-items: center; width: 68px; max-width: 100%; height: 57px; pointer-events: none; }
 .product-art i { position: relative; display: block; font-style: normal; }
-.bauble-art {
-  width: 37px;
-  height: 37px;
-  margin-top: 8px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 26% 22%, #ffe2cc 0%, #e08d82 9%, transparent 27%),
-    radial-gradient(ellipse at 76% 78%, #e4766b, transparent 31%),
-    radial-gradient(ellipse at 35% 27%, #d65e62, #993346 49%, #4f2030 81%);
-  box-shadow: inset -2px -4px 6px #29101a88, 2px 7px 10px #111a148c;
+.ornament-art {
+  display: block;
+  width: 58px;
+  height: 58px;
+  background-image: url("./ornaments.webp");
+  background-size: 400% 200%;
+  background-repeat: no-repeat;
 }
-.bauble-art::before {
-  position: absolute; top: -5px; left: 14px; width: 9px; height: 6px;
-  border-radius: 2px 2px 0 0; background: linear-gradient(90deg, #765537, #eac38b, #94663f); content: "";
+.layout-action {
+  align-self: flex-start;
+  padding: 8px 0;
+  margin-top: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: .77rem;
 }
-.bauble-art::after {
-  position: absolute; top: -10px; left: 16px; width: 5px; height: 6px; border: 1px solid #e4bb7e;
-  border-radius: 50%; content: "";
-}
-.bow-art { width: 52px; height: 35px; background: radial-gradient(ellipse at 51% 41%, #ef9d86 0, #b85556 22%, #6d2837 59%, #b45658 97%);
-  clip-path: polygon(43% 38%, 18% 2%, 5% 10%, 0 57%, 24% 67%, 39% 56%, 24% 93%, 36% 87%, 43% 100%, 52% 63%, 63% 100%, 71% 85%, 83% 92%, 64% 57%, 78% 65%, 100% 55%, 94% 9%, 80% 2%, 58% 38%); }
-.cane-art { width: 28px; height: 47px; margin-top: 1px;
-  background: repeating-linear-gradient(-34deg, #f4dbbd 0 6px, #af3546 6px 12px, #d86a63 12px 14px);
-  mask-image: radial-gradient(circle at 50% 30%, transparent 0 6px, #000 6.5px 13px, transparent 13.5px), linear-gradient(#000, #000);
-  mask-size: 28px 32px, 7px 29px;
-  mask-position: 0 -2px, 21px 15px;
-  mask-repeat: no-repeat;
-  transform: rotate(16deg);
-}
-.star-art {
-  color: #e9bb73;
-  -webkit-text-fill-color: transparent;
-  background: linear-gradient(145deg, #fff1b6 13%, #e5a952 37%, #96704e 50%, #f7c376 62%, #ad793f 81%);
-  background-clip: text;
-  font-family: Georgia, serif;
-  font-size: 3.04rem;
-  line-height: 1;
-  filter: drop-shadow(2px 4px 4px #1a2118);
-}
+.layout-action:hover { color: var(--gold); }
 .gift-art {
   --wrap-color: #a3404f;
   width: 35px;
@@ -333,7 +315,7 @@ h1 {
   border: 2px solid #e0b980; border-radius: 45% 45% 20% 20%; transform: rotate(-7deg); content: ""; }
 
 .finishes { display: flex; gap: 10px; align-items: center; margin-top: 13px; color: var(--muted); font-size: 0.82rem; }
-.swatches { display: flex; gap: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatches button {
   width: 34px;
   height: 34px;
@@ -388,6 +370,7 @@ h1 {
   .products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .product { min-height: 76px; grid-template-rows: 44px auto; padding: 4px 3px 7px; font-size: 0.70rem; }
   .product-art { transform: scale(.81); }
+  .ornament-art { width: 46px; height: 46px; }
   .palette-foot { padding-top: 10px; }
   .finishes { margin-top: 8px; }
 }
