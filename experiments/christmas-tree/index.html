@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151b17">
+  <meta name="description" content="Dress a lifelike 3D Christmas tree with glass baubles, ribbons, and wrapped presents.">
+  <title>Christmas Tree Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="studio">
+    <header class="masthead">
+      <div>
+        <a class="back" href="../../"><span aria-hidden="true">←</span> All experiments</a>
+        <h1>Christmas Tree Studio</h1>
+      </div>
+      <button class="light-switch" id="lights" type="button" aria-pressed="true" disabled>
+        <span class="light-icon" aria-hidden="true">✧</span>
+        <span>Tree lights</span>
+        <span class="switch-track" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <div class="workspace">
+      <section class="stage" id="stage" aria-label="3D Christmas tree">
+        <canvas id="scene" aria-label="Christmas tree. Drag to orbit and scroll or pinch to zoom."></canvas>
+        <div class="stage-wait" id="loading" role="status">Lighting the room…</div>
+        <div class="stage-wait" id="fallback" role="status" hidden>
+          <strong id="fallback-title">WebGL is unavailable</strong>
+          <span id="fallback-detail">Open the studio on a browser and device with WebGL 2 to decorate the tree.</span>
+        </div>
+        <div class="stage-ui" id="stage-ui" hidden>
+          <p class="placement-feedback" id="placement-feedback" role="status" hidden></p>
+          <div class="stage-actions" id="stage-actions" hidden>
+            <button type="button" id="cancel" class="scene-button">Cancel</button>
+            <button type="button" id="place" class="scene-button primary">Place</button>
+          </div>
+          <div class="stage-footer">
+            <div class="view-controls" aria-label="Camera controls">
+              <button type="button" data-turn="-1" aria-label="Turn left" title="Turn left">‹</button>
+              <button type="button" data-turn="1" aria-label="Turn right" title="Turn right">›</button>
+              <button type="button" id="reset-view">Reset view</button>
+            </div>
+            <span class="camera-hint" id="camera-hint">Drag to turn · Scroll to zoom</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="palette" id="palette" aria-labelledby="palette-heading" inert>
+        <div class="palette-head">
+          <h2 id="palette-heading">Decorations</h2>
+          <button class="undo" type="button" id="undo" disabled title="Undo last edit"><span aria-hidden="true">↶</span> Undo</button>
+        </div>
+        <p class="intro" id="intro">Choose an ornament and find a branch.</p>
+
+        <div class="selected" id="selected" hidden>
+          <strong id="selected-name"></strong>
+          <div class="edit-controls">
+            <button type="button" id="move">Move</button>
+            <button type="button" id="remove">Remove</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="group" aria-label="Decoration category">
+          <button type="button" data-tab="ornaments" aria-pressed="true">Ornaments</button>
+          <button type="button" data-tab="gifts" aria-pressed="false">Presents</button>
+        </div>
+
+        <div class="products" id="ornaments" role="group" aria-label="Ornaments">
+          <button type="button" class="product" data-ornament="bauble" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="bauble-art"></i></span><span>Glass bauble</span>
+          </button>
+          <button type="button" class="product" data-ornament="bow" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="bow-art"></i></span><span>Velvet bow</span>
+          </button>
+          <button type="button" class="product" data-ornament="cane" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="cane-art"></i></span><span>Candy cane</span>
+          </button>
+          <button type="button" class="product" data-ornament="star" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="star-art">★</i></span><span>Gold star</span>
+          </button>
+        </div>
+        <div class="products gifts" id="gifts" role="group" aria-label="Present size" hidden>
+          <button type="button" class="product" data-size="small" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="gift-art small"></i></span><span>Small</span>
+          </button>
+          <button type="button" class="product" data-size="medium" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="gift-art medium"></i></span><span>Medium</span>
+          </button>
+          <button type="button" class="product" data-size="large" aria-pressed="false">
+            <span class="product-art" aria-hidden="true"><i class="gift-art large"></i></span><span>Large</span>
+          </button>
+        </div>
+        <div class="finishes" id="finishes" hidden>
+          <span id="finish-heading">Colour</span>
+          <div class="swatches" id="swatches" role="group" aria-labelledby="finish-heading"></div>
+        </div>
+
+        <div class="palette-foot">
+          <span class="saved" id="save-status">Saved on this device</span>
+          <span class="count" id="count">0 placed</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <noscript><p class="no-script">Enable JavaScript to use Christmas Tree Studio.</p></noscript>
+  <script type="module">
+    const loading = document.getElementById("loading");
+    const fallback = document.getElementById("fallback");
+    if (!document.createElement("canvas").getContext("webgl2")) {
+      loading.hidden = true;
+      fallback.hidden = false;
+    } else {
+      try {
+        const { start } = await import("./studio.js");
+        start();
+      } catch (error) {
+        document.getElementById("fallback-title").textContent = "The studio couldn’t load";
+        document.getElementById("fallback-detail").textContent = "Reload to try again.";
+        fallback.hidden = false;
+        console.error(error);
+      } finally {
+        loading.hidden = true;
+      }
+    }
+  </script>
+</body>
+</html>

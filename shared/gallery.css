@@ -117,6 +117,14 @@ h1 {
     linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
 }
 
+.christmas-tree-art {
+  background: #28352a url("../experiments/christmas-tree/preview.jpg") center 53% / cover no-repeat;
+}
+
+.rain-art {
+  background: #263942 url("../experiments/rain-on-the-window/preview.jpg") center / cover no-repeat;
+}
+
 .owl-creek-art {
   background: #586e55 url("../experiments/owl-creek-jigsaw/preview.jpg") center / cover no-repeat;
 }

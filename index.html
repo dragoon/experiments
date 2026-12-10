@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interactive Experiments</title>
   <meta name="description" content="A growing collection of small browser-native interaction, audio, and visual experiments.">
-  <link rel="stylesheet" href="shared/gallery.css?v=29">
+  <link rel="stylesheet" href="shared/gallery.css?v=31">
 </head>
 <body>
   <main class="shell">
@@ -16,6 +16,22 @@
     </header>
 
     <section class="grid" id="experiment-grid" aria-label="Experiments">
+      <a class="experiment-card" href="experiments/christmas-tree/" style="--accent: #e4bb7e">
+        <span class="card-art christmas-tree-art" aria-hidden="true"></span>
+        <span class="card-copy">
+          <strong>Christmas Tree Studio</strong>
+          <span>Hang ornaments on a lifelike 3D fir and arrange wrapped presents in a cozy winter room.</span>
+        </span>
+        <span class="tags">three.js / decoration / winter</span>
+      </a>
+      <a class="experiment-card" href="experiments/rain-on-the-window/" style="--accent: #e6bb85">
+        <span class="card-art rain-art" aria-hidden="true"></span>
+        <span class="card-copy">
+          <strong>Rain on the Window</strong>
+          <span>Listen to the rain and wipe a fogged pane to uncover a lamplit street.</span>
+        </span>
+        <span class="tags">rain / audio / canvas</span>
+      </a>
       <a class="experiment-card" href="experiments/owl-creek-jigsaw/" style="--accent: #e6ba83">
         <span class="card-art owl-creek-art" aria-hidden="true"></span>
         <span class="card-copy">
@@ -118,6 +134,6 @@
     </section>
   </main>
 
-  <script src="shared/gallery.js?v=29" defer></script>
+  <script src="shared/gallery.js?v=31" defer></script>
 </body>
 </html>

@@ -3,6 +3,24 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "Christmas Tree Studio",
+      "slug": "christmas-tree",
+      "path": "experiments/christmas-tree/",
+      "description": "Hang ornaments on a lifelike 3D fir and arrange wrapped presents in a cozy winter room.",
+      "tags": ["three.js", "decoration", "winter"],
+      "accent": "#e4bb7e",
+      "art": "christmas-tree"
+    },
+    {
+      "title": "Rain on the Window",
+      "slug": "rain-on-the-window",
+      "path": "experiments/rain-on-the-window/",
+      "description": "Listen to the rain and wipe a fogged pane to uncover a lamplit street.",
+      "tags": ["rain", "audio", "canvas"],
+      "accent": "#e6bb85",
+      "art": "rain"
+    },
+    {
       "title": "Owl Creek Jigsaw",
       "slug": "owl-creek-jigsaw",
       "path": "experiments/owl-creek-jigsaw/",
