@@ -5,17 +5,13 @@ export const SCENE_CONFIG = {
   defaultLight: "warm-fresnel",
   reducedMotionSpeed: 0.42,
   camera: {
-    fov: 56,
-    fixed: { x: 12.4, y: 7.8, z: 23.4 },
-    target: { x: 0, y: 5.05, z: 0 }
-  },
-  fog: {
-    color: 0x505a58,
-    near: 16,
-    farBase: 48,
-    farRange: 38
+    fov: 45,
+    fixed: { x: 7.5, y: 6.8, z: 26 },
+    target: { x: -1.65, y: 5.85, z: 0 }
   }
 };
+
+export const GROUND = 1.8;
 
 export const BODY_PRESETS = {
   "stone-round": {
@@ -27,15 +23,13 @@ export const BODY_PRESETS = {
     bodyAccent: 0xb8b09e,
     trimColor: 0x2d3439,
     roofColor: 0x26313a,
-    glassColor: 0xbfe9ff,
     bands: [
       { y: 1.4, height: 0.18, color: 0x67645d },
       { y: 4.6, height: 0.14, color: 0xaca492 }
     ],
     windows: 5,
     windowColor: 0xf4c46d,
-    galleryRadius: 1.28,
-    lanternY: 8.95
+    galleryRadius: 1.28
   },
   "white-red-band": {
     label: "White red band",
@@ -46,15 +40,13 @@ export const BODY_PRESETS = {
     bodyAccent: 0xf6f1df,
     trimColor: 0x443733,
     roofColor: 0x9f372e,
-    glassColor: 0xc8f2ff,
     bands: [
-      { y: 2.55, height: 0.7, color: 0xa63c32 },
-      { y: 6.18, height: 0.58, color: 0xa63c32 }
+      { y: 2.52, height: 1.12, color: 0xc03124 },
+      { y: 6.96, height: 1.12, color: 0xc03124 }
     ],
     windows: 4,
     windowColor: 0xffe4a8,
-    galleryRadius: 1.24,
-    lanternY: 9.45
+    galleryRadius: 1.24
   },
   "concrete-modern": {
     label: "Concrete modern",
@@ -65,14 +57,12 @@ export const BODY_PRESETS = {
     bodyAccent: 0xc8cac2,
     trimColor: 0x24313a,
     roofColor: 0x1e2830,
-    glassColor: 0xb4efff,
     bands: [
       { y: 5.25, height: 0.16, color: 0x3f555d }
     ],
     windows: 6,
     windowColor: 0xcdeeff,
     galleryRadius: 1.18,
-    lanternY: 9.85,
     angular: true
   }
 };
@@ -86,7 +76,7 @@ export const LIGHT_PRESETS = {
     beamOpacity: 0.42,
     beamLength: 30,
     beamRadius: 4.2,
-    sweepSpeed: 1,
+    sweepSpeed: 0.52,
     beamCount: 1,
     hazeBoost: 0.08
   },
@@ -98,7 +88,7 @@ export const LIGHT_PRESETS = {
     beamOpacity: 0.28,
     beamLength: 32,
     beamRadius: 5.2,
-    sweepSpeed: 0.72,
+    sweepSpeed: 0.39,
     beamCount: 1,
     hazeBoost: 0.2
   },
@@ -110,7 +100,7 @@ export const LIGHT_PRESETS = {
     beamOpacity: 0.24,
     beamLength: 30,
     beamRadius: 3.8,
-    sweepSpeed: 1.22,
+    sweepSpeed: 0.63,
     beamCount: 2,
     hazeBoost: 0.12
   }

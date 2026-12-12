@@ -1,135 +1,79 @@
 import * as THREE from "three";
-
-const shared = {
-  railMaterial: new THREE.MeshStandardMaterial({ color: 0x172025, metalness: 0.55, roughness: 0.36 }),
-  warmGlass: new THREE.MeshPhysicalMaterial({
-    color: 0xd8f5ff,
-    roughness: 0.04,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.34,
-    transmission: 0.22,
-    thickness: 0.25
-  })
-};
-
-function material(color, roughness = 0.72, metalness = 0.02) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
-}
-
-function addCylinder(group, radiusTop, radiusBottom, height, y, mat, segments = 56) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), mat);
-  mesh.position.y = y;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  return mesh;
-}
-
-function addBand(group, preset, band) {
-  const taper = THREE.MathUtils.lerp(preset.baseRadius, preset.topRadius, band.y / preset.height);
-  addCylinder(group, taper + 0.012, taper + 0.025, band.height, band.y, material(band.color, 0.58), 64);
-}
-
-function addWindows(group, preset) {
-  const windowMat = new THREE.MeshStandardMaterial({
-    color: preset.windowColor,
-    emissive: preset.windowColor,
-    emissiveIntensity: 0.34,
-    roughness: 0.22
-  });
-
-  for (let i = 0; i < preset.windows; i += 1) {
-    const y = 2.0 + i * ((preset.height - 3.3) / Math.max(1, preset.windows - 1));
-    const radius = THREE.MathUtils.lerp(preset.baseRadius, preset.topRadius, y / preset.height) + 0.016;
-    const angle = i % 2 === 0 ? -0.72 : 0.62;
-    const window = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.56, 0.035), windowMat);
-    window.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
-    window.rotation.y = angle;
-    group.add(window);
-  }
-}
-
-function addGallery(group, preset) {
-  const deckMat = material(preset.trimColor, 0.48, 0.24);
-  const y = preset.height + 0.16;
-  addCylinder(group, preset.galleryRadius, preset.galleryRadius, 0.18, y, deckMat, 64);
-
-  const railCount = 20;
-  for (let i = 0; i < railCount; i += 1) {
-    const angle = (i / railCount) * Math.PI * 2;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8), shared.railMaterial);
-    post.position.set(Math.sin(angle) * (preset.galleryRadius + 0.08), y + 0.3, Math.cos(angle) * (preset.galleryRadius + 0.08));
-    group.add(post);
-  }
-
-  const rail = new THREE.Mesh(new THREE.TorusGeometry(preset.galleryRadius + 0.08, 0.018, 8, 72), shared.railMaterial);
-  rail.position.y = y + 0.53;
-  rail.rotation.x = Math.PI * 0.5;
-  group.add(rail);
-}
-
-function addLantern(group, preset) {
-  const glassMat = shared.warmGlass.clone();
-  glassMat.color.setHex(preset.glassColor);
-  glassMat.emissive = new THREE.Color(0xffd88a);
-  glassMat.emissiveIntensity = 0.62;
-  const trimMat = material(preset.trimColor, 0.36, 0.45);
-  const roofMat = material(preset.roofColor, 0.44, 0.34);
-  const y = preset.height + 0.82;
-
-  addCylinder(group, 0.72, 0.78, 0.16, y - 0.5, trimMat, 48);
-  addCylinder(group, 0.64, 0.7, 0.82, y, glassMat, 8);
-  addCylinder(group, 0.78, 0.72, 0.16, y + 0.48, trimMat, 48);
-
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.86, 0.7, 48), roofMat);
-  roof.position.y = y + 0.9;
-  roof.castShadow = true;
-  group.add(roof);
-
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 12), roofMat);
-  cap.position.y = y + 1.27;
-  group.add(cap);
-
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.92, 0.035), trimMat);
-    rib.position.set(Math.sin(angle) * 0.65, y, Math.cos(angle) * 0.65);
-    rib.rotation.y = angle;
-    group.add(rib);
-  }
-
-  return new THREE.Vector3(0, y, 0);
-}
+import { GROUND } from "./config.js?v=24";
+import { builder, seededRandom } from "./geometry.js?v=24";
 
 export function createLighthouse(preset) {
   const group = new THREE.Group();
-  group.name = `lighthouse-${preset.label}`;
+  group.position.y = GROUND;
+  const stone = builder(), lit = builder();
+  const { height: h, baseRadius: base, topRadius: top, galleryRadius: deck } = preset;
+  const iron = 0x24232c;
+  const sides = preset.angular ? 8 : 24;
+  const radius = y => THREE.MathUtils.lerp(base, top, y / h);
+  function ring(color, y, height, r, lower = r, n = sides) {
+    stone.add(new THREE.CylinderGeometry(r, lower, height, n), color, 0, y, 0);
+  }
+  ring(preset.bodyColor, h / 2, h, top, base);
+  ring(0x60565a, 0.18, 0.36, base + 0.2, base + 0.32);
+  ring(preset.bodyAccent, 0.44, 0.19, base + 0.07, base + 0.2);
+  for (const band of preset.bands) {
+    ring(band.color, band.y, band.height, radius(band.y + band.height / 2) + 0.012,
+      radius(band.y - band.height / 2) + 0.012);
+  }
+  // Scattered patches of exposed masonry.
+  const random = seededRandom(731);
+  for (let i = 0; i < (preset.angular ? 0 : 180); i++) {
+    const angle = (Math.floor(random() * sides) + 0.5) * Math.PI * 2 / sides;
+    const y = Math.floor(random() * (h - 0.6) * 11) / 11 + 0.52;
+    if (preset.bands.some(b => Math.abs(b.y - y) < b.height / 2 + 0.04)) continue;
+    const r = radius(y) * Math.cos(Math.PI / sides);
+    const color = new THREE.Color(preset.bodyColor).multiplyScalar(0.72 + random() * 0.35);
+    stone.box(color, Math.sin(angle) * r, y, Math.cos(angle) * r, 0.09 + random() * 0.12, 0.075, 0.012, angle);
+  }
 
-  const segments = preset.angular ? 12 : 72;
-  const bodyMat = material(preset.bodyColor, 0.78, 0.02);
-  addCylinder(group, preset.topRadius, preset.baseRadius, preset.height, preset.height * 0.5, bodyMat, segments);
-
-  const baseMat = material(preset.bodyAccent, 0.7, 0.04);
-  addCylinder(group, preset.baseRadius + 0.25, preset.baseRadius + 0.35, 0.5, 0.25, baseMat, segments);
-
-  preset.bands.forEach((band) => addBand(group, preset, band));
-  addWindows(group, preset);
-  addGallery(group, preset);
-  const lanternPosition = addLantern(group, preset);
-
-  return { group, lanternPosition };
+  for (let i = -1; i < preset.windows * 2; i++) {
+    const door = i === -1;
+    const level = i % preset.windows;
+    const y = door ? 0.84 : 1.38 + level * ((h - 2.61) / (preset.windows - 1));
+    const a = door ? 0.72 : (level % 2 ? 0.62 : -0.12) + (i >= preset.windows ? Math.PI : 0);
+    const w = door ? 0.66 : 0.32, ht = door ? 1.5 : 0.61;
+    function detail(batch, color, dy, width, height, offset, depth) {
+      const r = radius(y + dy) + offset;
+      batch.box(color, Math.sin(a) * r, y + dy, Math.cos(a) * r, width, height, depth, a);
+    }
+    if (door) detail(stone, 0x49414a, -0.59, w + 0.26, 0.43, 0.3, 0.6);
+    detail(stone, iron, 0, w + 0.11, ht + 0.1, 0.008, 0.13);
+    detail(stone, preset.bodyAccent, -ht / 2 - 0.055, w + 0.23, 0.1, 0.06, 0.22);
+    detail(stone, preset.trimColor, ht / 2 + 0.06, w + 0.18, 0.09, 0.05, 0.16);
+    detail(lit, preset.windowColor, door ? 0.33 : 0, w - 0.05, door ? 0.42 : ht - 0.07, 0.077, 0.03);
+    detail(stone, iron, door ? 0.33 : 0, 0.036, door ? 0.43 : ht, 0.1, 0.04);
+    if (!door) detail(stone, iron, 0.07, w, 0.036, 0.1, 0.04);
+  }
+  ring(preset.trimColor, h - 0.42, 0.09, top + 0.13);
+  ring(preset.bodyAccent, h - 0.2, 0.38, deck - 0.08, top + 0.05);
+  ring(iron, h + 0.05, 0.16, deck + 0.1);
+  ring(preset.roofColor, h + 0.15, 0.06, deck + 0.11);
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, b = a + Math.PI / 8;
+    const at = (angle, y) => [Math.sin(angle) * deck, h + y, Math.cos(angle) * deck];
+    stone.rod(iron, at(a, 0.15), at(a, 0.78), 0.026);
+    for (const y of [0.44, 0.78]) stone.rod(iron, at(a, y), at(b, y), 0.024);
+    if (i % 2 === 0) stone.box(iron, Math.sin(a) * 0.76, h + 0.91, Math.cos(a) * 0.76, 0.065, 1.12, 0.07, a);
+  }
+  ring(iron, h + 0.33, 0.32, 0.79);
+  ring(iron, h + 1.42, 0.12, 0.92);
+  ring(preset.roofColor, h + 1.79, 0.64, 0.16, 0.97, 16);
+  ring(iron, h + 2.16, 0.2, 0.13);
+  ring(iron, h + 2.53, 0.66, 0.018, 0.04);
+  ring(0xc38b45, h + 2.87, 0.08, 0.055);
+  group.add(stone.mesh(), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  return { group, lanternPosition: new THREE.Vector3(0, GROUND + h + 0.91, 0) };
 }
 
 export function disposeObject(object) {
-  object.traverse((child) => {
-    if (child.geometry) child.geometry.dispose();
-    if (child.material) {
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      materials.forEach((item) => {
-        if (item.map) item.map.dispose();
-        item.dispose();
-      });
-    }
+  object.traverse(child => {
+    if (!child.isSprite) child.geometry?.dispose();
+    child.material?.map?.dispose();
+    child.material?.dispose();
   });
 }

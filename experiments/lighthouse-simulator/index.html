@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lighthouse Simulator</title>
-  <meta name="description" content="A twilight lighthouse simulator with procedural towers, Fresnel beams, fog, rocks, and ocean shimmer.">
-  <link rel="stylesheet" href="css/styles.css?v=23">
+  <meta name="description" content="Watch the beacon sweep across a low-poly coast in six kinds of weather.">
+  <link rel="stylesheet" href="css/styles.css?v=24">
   <script type="importmap">
     {
       "imports": {
@@ -16,58 +16,69 @@
   </script>
 </head>
 <body>
-  <main class="sim-shell">
-    <canvas id="lighthouse-scene" aria-label="Twilight lighthouse simulator"></canvas>
-
-    <section class="toolbar" aria-label="Lighthouse controls">
-      <div class="brand">
-        <strong>Lighthouse Simulator</strong>
-        <span id="scene-status" aria-live="polite">Twilight coast</span>
+  <main>
+    <canvas id="lighthouse-scene" aria-label="Animated lighthouse and coast"></canvas>
+    <header>
+      <h1>
+        <svg viewBox="0 0 40 44" aria-hidden="true">
+          <path d="M20 2v3m-7 5 7-5 7 5H13Zm2 0v7m10-7v7m-13 0h16M16 17l-3 18m11-18 3 18M15 24l10-4m-11 9 11-4M5 37q4-3 8-1t7 0 7 0 8 0M10 41q2-1 5 0t6 0 6 0M2 9l8 3m-8 6 8-3m20-3 8-3m-8 6 8 3"/>
+        </svg>
+        Lighthouse <span>Simulator</span>
+      </h1>
+      <div class="actions">
+        <button id="settings" aria-expanded="false" aria-controls="panel" aria-label="Scene controls" title="Scene controls">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>
+        </button>
+        <button id="pause-toggle" aria-pressed="false" aria-label="Pause" title="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="play" d="M6 3v18l14-9z"/></svg>
+        </button>
       </div>
-
-      <label class="field">
-        <span>Body</span>
+    </header>
+    <section id="panel" aria-label="Scene controls" hidden>
+      <label>Tower
         <select id="body-preset" aria-label="Lighthouse body">
-          <option value="stone-round">Stone round</option>
-          <option value="white-red-band" selected>White red band</option>
-          <option value="concrete-modern">Concrete modern</option>
+          <option value="stone-round">Round stone</option>
+          <option value="white-red-band" selected>Red &amp; white</option>
+          <option value="concrete-modern">Modern concrete</option>
         </select>
       </label>
-
-      <label class="field">
-        <span>Light</span>
+      <label>Light
         <select id="light-preset" aria-label="Light rig">
           <option value="warm-fresnel">Warm Fresnel</option>
           <option value="cool-haze">Cool haze</option>
           <option value="double-sweep">Double sweep</option>
         </select>
       </label>
-
-      <label class="range-field">
-        <span>Speed</span>
-        <input id="beam-speed" type="range" min="0.25" max="2.2" step="0.05" value="1">
-      </label>
-
-      <label class="range-field">
-        <span>Fog</span>
-        <input id="fog-amount" type="range" min="0" max="1" step="0.02" value="0.54">
-      </label>
-
+      <label>Beam speed<input id="beam-speed" type="range" min="0.25" max="2.2" step="0.05" value="1"></label>
+      <label>Fog<input id="fog-amount" type="range" min="0" max="1" step="0.02" value="0.32"></label>
       <div class="segmented" role="group" aria-label="Camera mode">
         <button type="button" data-camera-mode="drift" aria-pressed="true">Drift</button>
         <button type="button" data-camera-mode="orbit" aria-pressed="false">Orbit</button>
         <button type="button" data-camera-mode="fixed" aria-pressed="false">Fixed</button>
       </div>
-
-      <button class="pause" id="pause-toggle" type="button" aria-pressed="false">Pause</button>
     </section>
-
-    <div class="fallback" id="webgl-fallback" hidden>
-      <strong>WebGL is unavailable</strong>
-      <span>This experiment needs a browser with modern WebGL support.</span>
+    <div class="weather" role="group" aria-label="Weather">
+      <button data-weather="sunset" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M12 2v3M4 6l2 2m14-2-2 2M1 13h2m18 0h2"/></svg>Sunset
+      </button>
+      <button data-weather="night" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11ZM17 2v6m-3-3h6"/></svg>Night
+      </button>
+      <button data-weather="fog" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M5 10a4 4 0 0 1 4-4 5 5 0 0 1 9 3 3 3 0 0 1 3 3M2 13h14M6 17h16M3 21h13"/></svg>Sea fog
+      </button>
+      <button data-weather="rain" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 2-8 5.5 5.5 0 0 1 10.6 1A3.6 3.6 0 0 1 19 14M9 13l-3 7m8-7-3 7m6-4-2 5"/></svg>Rain
+      </button>
+      <button data-weather="storm" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 2-8 5.5 5.5 0 0 1 10.6 1A3.6 3.6 0 0 1 19 14M13 10l-5 6h5l-2 6 6-8h-5z"/></svg>Storm
+      </button>
+      <button data-weather="snow" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m15 9-4 1 1 4m-12 0 1-4-4-1M18 5l-1 4 4 1"/></svg>Snow
+      </button>
     </div>
+    <div class="fallback" id="webgl-fallback" hidden>This scene requires WebGL 2. Please enable hardware acceleration or try another browser.</div>
   </main>
-
-  <script type="module" src="js/main.js?v=23"></script>
+  <script type="module" src="js/main.js?v=24"></script>
 </body>
 </html>

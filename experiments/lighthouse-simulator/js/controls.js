@@ -1,72 +1,62 @@
-import { BODY_PRESETS, LIGHT_PRESETS, SCENE_CONFIG } from "./config.js?v=23";
+import { SCENE_CONFIG } from "./config.js?v=24";
 
-function setPressed(buttons, activeValue, attr) {
-  buttons.forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset[attr] === activeValue));
+export function createControls(state, host, setLighthouse, setLightRig, setWeather) {
+  const body = document.getElementById("body-preset");
+  const light = document.getElementById("light-preset");
+  const speed = document.getElementById("beam-speed");
+  const fog = document.getElementById("fog-amount");
+  const pause = document.getElementById("pause-toggle");
+  const toggle = document.getElementById("settings");
+  const panel = document.getElementById("panel");
+
+  function showPanel(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  toggle.onclick = () => showPanel(panel.hidden);
+  document.addEventListener("pointerdown", event => {
+    if (!panel.contains(event.target) && !toggle.contains(event.target)) showPanel(false);
   });
-}
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden) {
+      showPanel(false);
+      toggle.focus();
+    }
+  });
 
-export function createControls({ onBodyChange, onLightChange, onSpeedChange, onFogChange, onCameraModeChange, onPauseChange }) {
-  const bodySelect = document.getElementById("body-preset");
-  const lightSelect = document.getElementById("light-preset");
-  const speedInput = document.getElementById("beam-speed");
-  const fogInput = document.getElementById("fog-amount");
-  const pauseButton = document.getElementById("pause-toggle");
-  const status = document.getElementById("scene-status");
-  const cameraButtons = [...document.querySelectorAll("[data-camera-mode]")];
-  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  let cameraMode = prefersReduced ? "fixed" : "drift";
-  let paused = false;
-
-  function statusText() {
-    const body = BODY_PRESETS[bodySelect.value]?.label || "Lighthouse";
-    const light = LIGHT_PRESETS[lightSelect.value]?.label || "Light";
-    status.textContent = `${body} / ${light}`;
+  function group(key, value, onChange) {
+    const buttons = document.querySelectorAll(`[data-${key}]`);
+    function select(next) {
+      buttons.forEach(button => {
+        button.setAttribute("aria-pressed", String(button.getAttribute(`data-${key}`) === next));
+      });
+      onChange(next);
+    }
+    buttons.forEach(button => button.onclick = () => select(button.getAttribute(`data-${key}`)));
+    select(value);
   }
 
-  function setCameraMode(mode) {
-    cameraMode = mode;
-    setPressed(cameraButtons, mode, "cameraMode");
-    onCameraModeChange(mode);
-  }
-
-  bodySelect.value = SCENE_CONFIG.defaultBody;
-  lightSelect.value = SCENE_CONFIG.defaultLight;
-  if (prefersReduced) speedInput.value = SCENE_CONFIG.reducedMotionSpeed;
-
-  bodySelect.addEventListener("change", () => {
-    onBodyChange(bodySelect.value);
-    statusText();
+  body.value = SCENE_CONFIG.defaultBody;
+  light.value = SCENE_CONFIG.defaultLight;
+  body.onchange = () => setLighthouse(body.value, light.value);
+  light.onchange = () => setLightRig(light.value);
+  body.onchange();
+  if (state.reduced) speed.value = SCENE_CONFIG.reducedMotionSpeed;
+  speed.oninput = () => state.beamSpeed = Number(speed.value);
+  speed.oninput();
+  fog.oninput = () => state.fogAmount = Number(fog.value);
+  group("weather", "sunset", key => {
+    fog.value = setWeather(key, state.paused || state.reduced);
+    fog.oninput();
   });
-
-  lightSelect.addEventListener("change", () => {
-    onLightChange(lightSelect.value);
-    statusText();
+  group("camera-mode", state.reduced ? "fixed" : "drift", mode => {
+    state.cameraMode = mode;
+    host.setCameraMode(mode);
   });
-
-  speedInput.addEventListener("input", () => onSpeedChange(Number(speedInput.value)));
-  fogInput.addEventListener("input", () => onFogChange(Number(fogInput.value)));
-
-  cameraButtons.forEach((button) => {
-    button.addEventListener("click", () => setCameraMode(button.dataset.cameraMode));
-  });
-
-  pauseButton.addEventListener("click", () => {
-    paused = !paused;
-    pauseButton.textContent = paused ? "Resume" : "Pause";
-    pauseButton.setAttribute("aria-pressed", String(paused));
-    onPauseChange(paused);
-  });
-
-  setCameraMode(cameraMode);
-  statusText();
-
-  return {
-    bodyPreset: bodySelect.value,
-    lightPreset: lightSelect.value,
-    beamSpeed: Number(speedInput.value),
-    fogAmount: Number(fogInput.value),
-    cameraMode
+  pause.onclick = () => {
+    state.paused = !state.paused;
+    pause.title = state.paused ? "Resume" : "Pause";
+    pause.setAttribute("aria-label", pause.title);
+    pause.setAttribute("aria-pressed", String(state.paused));
   };
 }
