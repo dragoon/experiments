@@ -9,6 +9,10 @@
   }
 
   function artMarkup(experiment) {
+    if (experiment.art === "buoy") {
+      return '<span class="card-art buoy-art" aria-hidden="true"></span>';
+    }
+
     if (experiment.art === "christmas-tree") {
       return '<span class="card-art christmas-tree-art" aria-hidden="true"></span>';
     }
@@ -67,18 +71,7 @@
     }
 
     if (experiment.art === "lighthouse") {
-      return `
-        <span class="card-art lighthouse-art" aria-hidden="true">
-          <span class="mini-beam"></span>
-          <span class="mini-lighthouse">
-            <span class="mini-roof"></span>
-            <span class="mini-lantern"></span>
-            <span class="mini-tower"></span>
-            <span class="mini-band"></span>
-          </span>
-          <span class="mini-rocks"></span>
-        </span>
-      `;
+      return '<span class="card-art lighthouse-art" aria-hidden="true"></span>';
     }
 
     return `
@@ -105,7 +98,7 @@
     `;
   }
 
-  fetch("manifest.json?v=31")
+  fetch("manifest.json?v=32")
     .then((response) => {
       if (!response.ok) throw new Error("Manifest unavailable");
       return response.json();

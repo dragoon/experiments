@@ -53,6 +53,8 @@ export function createSky(uniforms) {
             * (1. - smoothstep(.0,.31,length(fract(stars)-.5))) * (.6+.3*sin(time*1.4+star*500.));
 
         // Two perspective cloud decks with stepped edges and sunlit undersides.
+        // Thin out the clouds toward the horizon while keeping their cores opaque.
+        float lowSky = 1. - smoothstep(.003, .145, h);
         for (int i=0; i<2; i++) {
           float layer = float(i);
           vec2 p = dir.xz / (h + .09 + layer*.08);
@@ -61,15 +63,14 @@ export function createSky(uniforms) {
           p.x -= wind*(.05 + layer*.037);
           p += vec2(31.7, 56.26) * (1.+layer);
           float n = fbm(p) + .048*noise(p*vec2(9.,28.));
-          float base = .655 - cover*.29 + layer*.095;
-          float mask = smoothstep(base-.016, base+.012, n) * smoothstep(.003, .145, h);
+          float base = .655 - cover*.29 + layer*.095 + lowSky*.14;
+          float mask = smoothstep(base-.016, base+.012, n) * smoothstep(.003, .04, h);
           float edge = smoothstep(base-.025, base+.16, n);
           vec3 tint = mix(horizon, clouds, .52 + edge*.43);
           tint += lightColor * warmth * (.16 + .27 * (1.-edge));
           tint *= .92 + floor(n*9.) * .017;
-          color = mix(color, tint, mask * (.82 + layer*.15));
+          color = mix(color, tint, mask);
         }
-        color = mix(color, diskColor, disc * sunlight * .39);
         color += vec3(.69,.8,1.) * boltLight(dir);
         color = mix(color, haze, smoothstep(.42,1.,fog) * .74 * exp(-h*3.));
         gl_FragColor = vec4(color, 1.);

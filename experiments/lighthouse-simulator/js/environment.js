@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { createGulls } from "./wildlife.js?v=24";
 import { createCoast } from "./coast.js?v=24";
-import { createOcean, createSky } from "./seaSky.js?v=24";
+import { createOcean, createSky } from "./seaSky.js?v=25";
 import { createAtmosphere } from "./weather.js?v=24";
 
 const presets = {
