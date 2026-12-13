@@ -39,12 +39,12 @@ export function createAnimator(svg) {
     });
   }
 
-  function celebrate(config) {
+  function celebrate(config, positions = candlePositions(config)) {
     cancel();
     if (paused || reduced) return;
     const effects = svg.querySelector("#cake-effects");
     const random = seededRandom(config.seed + 108);
-    candlePositions(config).forEach(({ x, y, height }, index) => {
+    positions.forEach(({ x, y, height }, index) => {
       const smoke = svgNode("path", { d: `M${x} ${y - height - 5} c-8-9 10-15 0-25 s4-18 0-25`, fill: "none", stroke: "#a69e95", "stroke-width": 2.5, "stroke-linecap": "round", opacity: 0 });
       effects.append(smoke);
       animate(smoke, [{ opacity: 0, transform: "translate(0, 5px)" }, { opacity: .48, offset: .2 }, { opacity: 0, transform: "translate(12px, -30px)" }], { duration: 1500, delay: index * 25, easing: "ease-out", fill: "both" }, true);

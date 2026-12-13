@@ -68,9 +68,9 @@
     {
       "title": "Birthday Cake Studio",
       "slug": "birthday-cake",
-      "path": "experiments/birthday-cake/",
-      "description": "Dream up a pastel birthday cake, add the finishing touches, and blow out the candles with a little wish.",
-      "tags": ["svg", "generator", "celebration"],
+      "path": "experiments/birthday-cake/?v=2",
+      "description": "Decorate a 3D birthday cake with swirls of buttercream, berries, and golden candles. Drag to turn it and make a wish.",
+      "tags": ["three.js", "generator", "celebration"],
       "accent": "#e6a1ab",
       "art": "cake"
     },

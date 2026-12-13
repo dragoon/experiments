@@ -9,7 +9,7 @@ export const PALETTES = [
 
 export const ICINGS = ["smooth", "drip", "piped"];
 export const TOPPINGS = ["sprinkles", "berries", "flowers", "none"];
-export const DEFAULT_CONFIG = { tiers: 2, palette: "strawberry", icing: "piped", topping: "sprinkles", candles: 5, message: "Happy Birthday!", seed: 24681 };
+export const DEFAULT_CONFIG = { tiers: 2, palette: "strawberry", icing: "piped", topping: "berries", candles: 5, message: "Happy Birthday!", seed: 24681 };
 
 export function seededRandom(seed) {
   let value = seed >>> 0;

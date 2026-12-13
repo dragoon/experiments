@@ -4,6 +4,7 @@
 export async function runBrowserChecks() {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const svg = document.querySelector("#cake-svg");
+  const webgl = document.querySelector("#cake-stage canvas");
   const select = (name, value) => document.querySelector(`input[name="${name}"][value="${value}"]`).click();
   const input = (id, value) => {
     const element = document.getElementById(id);
@@ -25,10 +26,21 @@ export async function runBrowserChecks() {
         select("icing", icing);
         for (const topping of ["sprinkles", "berries", "flowers", "none"]) {
           select("topping", topping);
-          assert(svg.querySelectorAll(".cake-tier").length === tiers, "Tier count matches controls");
+          if (webgl) {
+            assert(svg.querySelector("desc").textContent.startsWith(tiers + "-tier"), "3D layer count matches controls");
+            assert(webgl.width && webgl.height, "3D preview has a drawing surface");
+          } else {
+            assert(svg.querySelectorAll(".cake-tier").length === tiers, "Tier count matches controls");
+            inside(svg.querySelector("#cake-tiers"), "Cake");
+          }
           assert(svg.querySelectorAll(".candle").length === 12, "Candle count survives appearance edits");
-          inside(svg.querySelector("#cake-tiers"), "Cake");
-          inside(svg.querySelector("#cake-candles"), "Candles");
+          if (webgl) {
+            for (const wick of svg.querySelectorAll(".flame")) {
+              const box = wick.getBoundingClientRect();
+              const stage = webgl.getBoundingClientRect();
+              assert(box.left >= stage.left && box.right <= stage.right && box.top >= stage.top && box.bottom <= stage.bottom, "Flames inside preview");
+            }
+          } else inside(svg.querySelector("#cake-candles"), "Candles");
           assert(!svg.innerHTML.includes("NaN"), "No invalid geometry");
           const ids = [...svg.querySelectorAll("[id]")].map((node) => node.id);
           assert(new Set(ids).size === ids.length, "SVG references are unique");
@@ -39,14 +51,17 @@ export async function runBrowserChecks() {
   }
 
   input("message", "WWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWWW");
-  inside(svg.querySelector("#cake-message"), "Long message");
+  if (!webgl) inside(svg.querySelector("#cake-message"), "Long message");
+  const greeting = document.querySelector("#greeting");
+  assert(greeting.scrollWidth <= greeting.clientWidth + 1, "Message fits preview");
   input("message", '<script>alert("cake")</script> & <3');
   assert(svg.querySelectorAll("script").length === 0, "Message is rendered as text");
-  assert(svg.querySelector("#cake-message").textContent.includes("<script>"), "Message text is preserved");
+  assert(greeting.textContent.includes("<script>") && !greeting.querySelector("script"), "Message text is preserved");
   input("message", "A wish just for you!");
-  const beforeMessageEdit = svg.querySelector(".tier-toppings");
+  const preserved = webgl ? ".candle" : ".tier-toppings";
+  const beforeMessageEdit = svg.querySelector(preserved);
   input("message", "A lovely birthday to you!");
-  assert(beforeMessageEdit === svg.querySelector(".tier-toppings"), "Message edits preserve decoration nodes");
+  assert(beforeMessageEdit === svg.querySelector(preserved), "Message edits preserve decoration nodes");
   if (svg.dataset.lit !== "true") document.querySelector("#wish-button").click();
   document.querySelector("#wish-button").click();
   assert(svg.dataset.lit === "false", "Wish extinguishes candles");
