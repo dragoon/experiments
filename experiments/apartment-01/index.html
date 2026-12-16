@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6f4ed" />
+    <link rel="icon" href="data:," />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' data: blob:; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:"
+    />
+    <meta name="description" content="Tour a furnished apartment in 3D, rearrange the furniture and explore different finishes and lighting." />
+    <title>Apartment 01 · Interactive tour</title>
+    <script type="module" crossorigin src="./assets/index-HKSvLjAg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CrjplgMn.css">
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="scene"></canvas><canvas id="photo" hidden></canvas>
+      <div id="paper"></div>
+      <div id="plan"></div>
+      <header>
+        <button id="project" title="About this tour">
+          <svg class="logo" viewBox="0 0 38 40">
+            <path
+              d="M19 2 36 11 36 30 19 39 2 30 2 11Z M2 11 19 20 36 11 M19 20V39 M2 30 19 21 36 30"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M19 2 36 11 19 20 2 11Z" fill="#db602f" />
+            <path
+              d="M10 7 27 16V26"
+              stroke="#292923"
+              fill="none"
+              stroke-width="1.7"
+            /></svg
+          ><strong>Apartment Studio</strong><i data-icon="down"></i>
+        </button>
+        <nav id="modes" class="segment">
+          <button data-mode="Tour"><i data-icon="route"></i>Tour</button
+          ><button data-mode="Explore"><i data-icon="walk"></i>Explore</button
+          ><button data-mode="Design"><i data-icon="design"></i>Design</button>
+        </nav>
+        <div class="tools">
+          <button id="sun" class="pill">
+            <i data-icon="sun"></i><span>Daylight</span
+            ><i data-icon="down"></i></button
+          ><button class="round" id="fullscreen" aria-label="Fullscreen">
+            <i data-icon="expand"></i>
+          </button>
+        </div>
+      </header>
+      <section id="title"></section>
+      <div id="stops"></div>
+      <div id="caption"></div>
+      <div id="end"></div>
+      <footer>
+        <div class="view-tools">
+          <div class="segment" id="views">
+            <button data-view="plan"><i data-icon="plan"></i>Plan</button
+            ><button data-view="3D"><i data-icon="box"></i>3D</button>
+          </div>
+          <button
+            class="pill"
+            id="finishes"
+            data-action="finishes"
+            aria-label="Finishes"
+          >
+            <i data-icon="layers"></i><span>Finishes</span>
+          </button>
+        </div>
+        <div id="hint"></div>
+        <div class="arrows">
+          <span id="count"></span
+          ><button class="round" id="prev" aria-label="Previous stop">
+            <i data-icon="left"></i></button
+          ><button class="round" id="next" aria-label="Next stop">
+            <i data-icon="right"></i>
+          </button>
+        </div>
+      </footer>
+      <aside hidden></aside>
+      <section id="popup" hidden></section>
+      <div id="notice" role="status"></div>
+      <div id="status"></div>
+    </div>
+  </body>
+</html>

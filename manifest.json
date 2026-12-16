@@ -3,6 +3,15 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "Apartment Studio",
+      "slug": "apartment-01",
+      "path": "experiments/apartment-01/",
+      "description": "Step inside a floor plan. Walk from room to room, move the furniture and try different finishes in changing light.",
+      "tags": ["three.js", "architecture", "design"],
+      "accent": "#ebb18c",
+      "art": "apartment"
+    },
+    {
       "title": "The Last Buoy",
       "slug": "the-last-buoy",
       "path": "experiments/the-last-buoy/",

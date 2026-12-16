@@ -123,6 +123,10 @@ h1 {
   background: #28304a url("../experiments/lighthouse-simulator/preview.jpg") center / cover no-repeat;
 }
 
+.apartment-art {
+  background: #503d31 url("../experiments/apartment-01/preview.jpg") center 58% / cover no-repeat;
+}
+
 .buoy-art {
   background: #092332 url("../experiments/the-last-buoy/preview.jpg") center / cover no-repeat;
 }
