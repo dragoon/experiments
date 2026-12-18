@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Last Buoy</title>
+  <link rel="stylesheet" href="dive.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="sea" aria-label="Pilot the salvage submarine with the arrow keys or drag to steer. Space sends a sonar pulse."></canvas>
+  <header>
+    <h1>The Last Buoy<span id="log"></span></h1>
+    <button id="audio" aria-label="Mute sound" title="Toggle sound (M)">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="silent" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+    <button id="pause" title="Pause and controls (Esc)" aria-label="Pause and controls">
+      <svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="3"/></svg>
+    </button>
+  </header>
+  <div id="course">
+    <div id="bearing"><i></i></div>
+    <span id="destination"></span>
+  </div>
+  <div id="scale"><div id="ticks"></div><div id="depth"><span>12</span> m</div></div>
+  <div id="readings">
+    <div><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M8 5l9 4v4"/></svg> <span id="cargo">0 / 3</span></div>
+    <div id="charge"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M23 10v4M6 10v4m4-4v4m4-4v4"/></svg><span id="battery">100%</span></div>
+  </div>
+  <canvas id="scope" aria-label="Sonar, 75 meter range. Orange marks the buoy, gold marks salvage."></canvas>
+  <nav>
+    <span id="steer"><kbd>WASD</kbd> Helm</span>
+    <button id="rise"><kbd>R</kbd> Rise</button>
+    <button id="dive"><kbd>F</kbd> Dive</button>
+    <button id="ping"><kbd>Space</kbd> Sonar</button>
+    <button id="light" aria-pressed="true"><kbd>L</kbd> Light</button>
+    <button id="grab" hidden><kbd>E</kbd> <span>Recover</span></button>
+  </nav>
+  <div id="marker" hidden></div>
+  <div id="notice" role="status"></div>
+  <dialog>
+    <h2>Dive paused</h2>
+    <p id="instructions">Center the diamond and ping for depth. Watch for bubbles escaping from sunken equipment. Take up to three finds to each orange mooring, then bring the last one home.</p>
+    <dl>
+      <dt>Forward / reverse</dt><dd>W / S · Drag ↕</dd>
+      <dt>Turn</dt><dd>A / D · Drag ↔</dd>
+      <dt>Rise / dive</dt><dd>R / F · Hold buttons</dd>
+      <dt>Orbit camera</dt><dd>Right drag</dd>
+      <dt>Sonar</dt><dd>Space</dd>
+      <dt>Headlamp</dt><dd>L</dd>
+      <dt>Recover</dt><dd>E · Tap Recover</dd>
+      <dt>Sound</dt><dd>M</dd>
+    </dl>
+    <p id="stats"></p>
+    <button id="resume">Resume dive</button>
+    <button id="restart" hidden>Dive again</button>
+  </dialog>
+  <script type="module" src="dive.js"></script>
+</body>
+</html>

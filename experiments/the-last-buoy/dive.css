@@ -1,0 +1,183 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --edge: clamp(18px, 3vw, 46px);
+  --gold: #ffd592;
+  font: 14px system-ui, sans-serif;
+  color: #f2f5e9;
+  background: #03121d;
+}
+body { margin: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse, transparent 37%, #010e1b35 73%, #01081791);
+  pointer-events: none;
+}
+header, nav, #readings, #scope, #scale, #notice, #marker { z-index: 2 }
+header, nav, #readings, #readings div, button, #steer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header, nav, #readings, #scope, #scale, #notice {
+  position: fixed;
+  text-shadow: 0 2px 7px #001017;
+  pointer-events: none;
+}
+header { inset: var(--edge) var(--edge) auto }
+h1, h2 { margin: 0; font: normal clamp(24px, 2.4vw, 38px) Georgia, serif; letter-spacing: -.035em }
+h1 { flex: 1 }
+#log {
+  display: block;
+  margin-top: 7px;
+  font: 11px monospace;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #cceae7;
+}
+#course {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 5px #021a27, 0 1px 12px #021a27;
+  text-align: center;
+  font: 13px monospace;
+  white-space: nowrap;
+}
+#bearing {
+  width: clamp(175px, 22vw, 320px);
+  height: 17px;
+  margin: 0 auto 6px;
+  position: relative;
+  background: repeating-linear-gradient(90deg, #cdedea80 0 1px, transparent 1px 5%) center / 100% 5px no-repeat;
+}
+#bearing::before {
+  content: "";
+  position: absolute;
+  inset: 0 50%;
+  width: 1px;
+  background: #fff9;
+}
+#bearing i {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  box-shadow: 0 0 10px #ffb23e;
+  transform: translateX(-50%) rotate(45deg);
+}
+#course.dock i { background: #fe8553; box-shadow: 0 0 10px #fe6127 }
+#restart { margin: 15px auto 0; color: var(--gold) }
+#ping:disabled { opacity: .6; cursor: wait }
+@media (max-width: 700px) {
+  #course { top: 81px; font-size: 12px }
+  #log { font-size: 10px }
+}
+@media (max-height: 500px) {
+  #course { top: 12px }
+  #log { display: none }
+  h1 { font-size: 20px }
+}
+button {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover, button:focus-visible, #grab { color: var(--gold) }
+header button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e5f3ec57;
+  border-radius: 50%;
+  background: #031c2944;
+}
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+#silent, .muted #waves, [hidden] { display: none }
+.muted #silent { display: inline }
+#scale { left: var(--edge); top: 50%; font: 16px monospace }
+#ticks {
+  position: absolute;
+  height: 204px;
+  width: 14px;
+  top: -102px;
+  background: repeating-linear-gradient(#ddeeeaaa 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(#ddeeea85 0 1px, transparent 1px 12px) left / 6px 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+#depth { position: absolute; transform: translateY(-50%); white-space: nowrap; color: var(--gold) }
+#depth::before { content: ""; display: inline-block; width: 22px; height: 2px; background: currentColor; vertical-align: middle; margin-right: 8px }
+#scope { width: clamp(120px, 12vw, 184px); bottom: var(--edge); left: var(--edge) }
+#readings { right: var(--edge); bottom: calc(var(--edge) + 12px); gap: 24px; font: 15px monospace }
+#readings svg { color: var(--gold) }
+#charge.low { color: #ff946b }
+nav {
+  bottom: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 17px;
+  white-space: nowrap;
+  color: #d9e7e4;
+}
+nav button { min-height: 44px }
+kbd { font: 12px monospace; letter-spacing: .05em; border: 1px solid #d7f5ef55; background: #07182166; border-radius: 5px; padding: 4px 7px }
+#light[aria-pressed=false] { opacity: .58 }
+#notice { bottom: 22%; left: 50%; transform: translateX(-50%); text-align: center; width: 90%; color: var(--gold); font: 16px monospace }
+dialog {
+  background: #071c25ed;
+  color: inherit;
+  width: min(380px, 95%);
+  border: 1px solid #97cec359;
+  padding: 30px;
+  border-radius: 14px;
+  line-height: 1.55;
+}
+dialog::backdrop { background: #01121d70; backdrop-filter: blur(6px) }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 6px; color: #b7d7da }
+dd { margin: 0; text-align: right }
+#stats { color: var(--gold) }
+#resume { width: 100%; border: 1px solid; border-radius: 6px; padding: 10px }
+@media (max-width: 1090px), (pointer: coarse) {
+  #steer, kbd { display: none }
+  #scope { width: 106px }
+  #readings { bottom: calc(var(--edge) + 68px); font-size: 13px; gap: 12px }
+  #readings div { gap: 6px }
+  nav { right: 12px; left: 116px; transform: none; gap: 6px; flex-wrap: wrap; justify-content: end }
+  #readings { bottom: calc(var(--edge) + 110px) }
+  #notice { bottom: 27% }
+  nav button { font-size: 13px; padding: 0 10px; border-radius: 8px; border: 1px solid #d7f5ef55; background: #02152077 }
+  #scale { left: 12px; font-size: 13px }
+  #ticks { height: 124px; top: -62px }
+  #depth::before { width: 14px; margin-right: 4px }
+}
+@media (max-width: 360px), (max-height: 480px) {
+  #scope { width: 82px }
+  nav button { padding: 0 7px }
+  #ticks { height: 72px; top: -36px }
+  dialog { padding: 14px; line-height: 1.3 }
+}
+#marker {
+  position: fixed; pointer-events: none; text-align: center; transform: translate(-50%, -100%);
+  white-space: nowrap; font: 13px monospace; text-shadow: 0 1px 5px #020913;
+}
+#marker::after {
+  content: ""; width: 8px; height: 8px; display: block; margin: 8px auto;
+  border: 2px solid; transform: rotate(45deg);
+}
+#rise:active, #dive:active { color: var(--gold) }
+@media (max-width: 360px) { nav { left: 95px } }
+@media (max-height: 480px) { #readings { bottom: 80px } }

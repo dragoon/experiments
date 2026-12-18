@@ -17,8 +17,8 @@
   <main>
     <header>
       <a class="back" href="../../" aria-label="Experiments gallery" title="Experiments gallery"><svg aria-hidden="true"><use href="#trees"/></svg></a>
-      <div class="heading"><h1 id="title">Owl Creek</h1><p id="edition">Gouache · 48 pieces</p></div>
-      <button class="reference" id="reference" aria-label="Enlarge picture reference"><img src="owl-creek.webp" alt=""><span>Reference</span><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      <div class="heading"><h1 id="title">Castle Assault</h1><p id="edition">Toy bricks · 48 pieces</p></div>
+      <button class="reference" id="reference" aria-label="Enlarge picture reference"><img alt=""><span>Reference</span><svg aria-hidden="true"><use href="#expand"/></svg></button>
       <button id="choose" class="primary" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#piece"/></svg>Choose puzzle</button>
     </header>
     <section class="table" aria-label="Puzzle table">
@@ -34,13 +34,21 @@
     </footer>
   </main>
   <dialog aria-label="Picture reference" id="viewer">
-    <img id="full-picture" src="owl-creek.webp" alt="">
-    <form method="dialog"><span id="caption">Owl Creek</span><button class="primary" aria-label="Close picture reference">Close ×</button></form>
+    <img id="full-picture" alt="">
+    <form method="dialog"><span id="caption"></span><button class="primary" aria-label="Close picture reference">Close ×</button></form>
   </dialog>
   <dialog id="chooser" aria-labelledby="chooser-title">
     <form id="settings">
       <div class="dialog-head"><h2 id="chooser-title">Choose a puzzle</h2><button type="button" id="dismiss" aria-label="Close puzzle choices">×</button></div>
-      <fieldset class="scenes"><legend>Picture</legend><div id="scene-options"></div></fieldset>
+      <fieldset class="scenes">
+        <legend class="sr-only">Picture</legend>
+        <h3>Brick adventures</h3>
+        <div id="brick-options" class="scene-options"></div>
+        <h3>Winter collection</h3>
+        <div id="winter-options" class="scene-options"></div>
+        <h3>Woodland and backyard</h3>
+        <div id="classic-options" class="scene-options"></div>
+      </fieldset>
       <fieldset class="cuts"><legend>Pieces</legend><div id="cut-options"></div></fieldset>
       <button class="primary apply" type="submit">Start puzzle</button>
     </form>

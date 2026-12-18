@@ -11,7 +11,17 @@
   const chooser = document.querySelector("#chooser");
   const settings = document.querySelector("#settings");
   const meter = document.querySelector("#meter");
-  const scenes = [
+  const brickScenes = [
+    { file: "castle-assault", title: "Castle Assault", style: "Toy bricks", alt: "A knight on a white horse raises a shield as a green dragon swoops over the castle drawbridge." },
+    { file: "city-chase", title: "City Chase", style: "Toy bricks", alt: "A police car races past a pizzeria after a thief carrying a giant blue diamond in a red convertible." },
+    { file: "rooftop-rescue", title: "Rooftop Rescue", style: "Toy bricks", alt: "A hero with a jetpack carries an orange kitten over moonlit rooftops." }
+  ];
+  const winterScenes = [
+    { file: "alpine-station", title: "Alpine Station", style: "Gouache", alt: "A snowbound railway station with glowing windows and a small red train at dusk." },
+    { file: "winter-creek", title: "Winter Creek", style: "Gouache", alt: "A fox walks past snow-covered stones beside a creek in a winter woodland." },
+    { file: "winter-window", title: "Winter Window", style: "Gouache", alt: "An enamel teapot, a mug and a wool scarf sit by a snowy cottage window." }
+  ];
+  const classicScenes = [
     { file: "owl-creek", title: "Owl Creek", style: "Gouache", alt: "Two tawny owls beside a mountain creek at sunset." },
     { file: "moonlit-falls", title: "Moonlit Falls", style: "Cut paper", alt: "A white barn owl flies over a waterfall beneath a golden moon." },
     { file: "wildflower-bend", title: "Wildflower Bend", style: "Watercolor", alt: "A fox crosses a log above a stream surrounded by alpine wildflowers." },
@@ -19,9 +29,12 @@
     { file: "puddle-patrol", title: "Puddle Patrol", style: "Clay diorama", alt: "A dachshund peers into a puddle while two cats lounge beside the porch and a green mower stands by the shed." },
     { file: "orchard-at-dusk", title: "Orchard at Dusk", style: "Embroidery", alt: "A border collie watches two cats play with fallen apples beside a red reel mower in a twilight orchard." }
   ];
+  const collections = [["#brick-options", brickScenes], ["#winter-options", winterScenes], ["#classic-options", classicScenes]];
+  const scenes = collections.flatMap(([, items]) => items);
   // Each cut keeps the picture's 4:3 aspect ratio and uses 100-unit square pieces.
   const cuts = [4, 8, 12];
-  let scene = scenes[0], columns = 8, rows = 6;
+  const requestedScene = new URLSearchParams(location.search).get("scene");
+  let scene = scenes.find(item => item.file === requestedScene) || scenes[0], columns = 8, rows = 6;
   const pieces = [];
   const edges = new Map();
   const groups = new Set();
@@ -44,7 +57,7 @@
     if (!edges.has(key)) {
       const dx = (endX - x) / 100, dy = (endY - y) / 100;
       // The cut above the adult owl arches into the sky to preserve its face.
-      const aboveOwl = scene === scenes[0] && columns === 4 && dx === 1 && x === 300 && y === 100;
+      const aboveOwl = scene.file === "owl-creek" && columns === 4 && dx === 1 && x === 300 && y === 100;
       const sign = aboveOwl ? -1 : ((x + y) / 100 + dx) % 2 ? 1 : -1;
       const mid = 48 + ((x / 100 + 2 * y / 100) % 3) * 3;
       const point = ([u, v]) => {
@@ -310,18 +323,21 @@
     container.append(label);
   }
 
-  for (const item of scenes) {
-    const content = document.createElement("span");
-    content.className = "option";
-    const img = document.createElement("img");
-    img.src = item.file + ".webp";
-    img.alt = "";
-    img.loading = "lazy";
-    const title = document.createElement("strong"), style = document.createElement("small");
-    title.textContent = item.title;
-    style.textContent = item.style;
-    content.append(img, title, style);
-    addOption(document.querySelector("#scene-options"), "scene", item.file, content);
+  for (const [selector, collection] of collections) {
+    const container = document.querySelector(selector);
+    for (const item of collection) {
+      const content = document.createElement("span");
+      content.className = "option";
+      const img = document.createElement("img");
+      img.src = item.file + ".webp";
+      img.alt = "";
+      img.loading = "lazy";
+      const title = document.createElement("strong"), style = document.createElement("small");
+      title.textContent = item.title;
+      style.textContent = item.style;
+      content.append(img, title, style);
+      addOption(container, "scene", item.file, content);
+    }
   }
   for (const cols of cuts) {
     const content = document.createElement("span");

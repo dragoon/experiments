@@ -41,11 +41,15 @@ dialog::backdrop { background: #18281ecf; }
 #viewer img { display: block; width: 100%; }
 #viewer form, .dialog-head { justify-content: space-between; }
 #viewer form { padding-top: 9px; font: italic 22px Georgia, serif; }
-#chooser { width: min(780px, 95vw); padding: clamp(15px, 2.5vw, 30px); }
+#chooser { --pad: clamp(15px, 2.5vw, 30px); width: min(780px, 95vw); padding: var(--pad); }
+#settings { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; max-height: calc(92dvh - 2 * var(--pad) - 2px); }
+#settings .scenes { overflow-y: auto; margin-inline: -5px; padding: 5px; }
 #dismiss { background: transparent; border: none; font-size: 26px; }
 fieldset { border: 0; padding: 0; margin: 20px 0; min-width: 0; }
 legend { font-size: 13px; font-weight: 650; margin-bottom: 7px; padding: 0; }
-#scene-options, #cut-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.scenes h3 { margin: 0 0 7px; font-size: 13px; font-weight: 650; }
+.scene-options + h3 { margin-top: 16px; }
+.scene-options, #cut-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 #settings label { position: relative; min-width: 0; cursor: pointer; }
 #settings input, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .option { display: grid; gap: 3px; height: 100%; padding: 5px 5px 8px; border-radius: 6px; border: 2px solid var(--line); }
@@ -53,6 +57,10 @@ legend { font-size: 13px; font-weight: 650; margin-bottom: 7px; padding: 0; }
 .option strong, .option small { padding: 0 3px; }
 .option strong { margin-top: 4px; font: bold 17px Georgia, serif; }
 .option small { font-size: 12px; }
+#classic-options .option { grid-template-columns: 64px minmax(0, 1fr); align-items: end; column-gap: 7px; padding: 4px; }
+#classic-options img { grid-row: span 2; align-self: center; }
+#classic-options strong { margin: 0; font-size: 15px; }
+#classic-options small { align-self: start; }
 #settings input:checked + .option { border-color: var(--ink); background: #e9efdc; }
 #settings input:focus-visible + .option { outline: 2px solid #94643a; outline-offset: 2px; }
 .cuts .option { padding: 8px; text-align: center; font-weight: 600; }
@@ -71,8 +79,20 @@ legend { font-size: 13px; font-weight: 650; margin-bottom: 7px; padding: 0; }
   footer { flex-wrap: wrap; gap: 4px 8px; justify-content: space-between; }
   #help { width: 100%; font-size: 11px; }
   .progress { font-size: 11px; }
-  #scene-options { grid-template-columns: 1fr; gap: 6px; }
-  .scenes .option { grid-template-columns: 84px 1fr; grid-template-rows: auto auto; align-items: end; gap: 0 8px; padding: 4px; }
-  .option img { grid-row: span 2; }
-  .option small { align-self: start; }
+  #settings fieldset { margin: 12px 0; }
+  .scene-options { gap: 6px; }
+  .option strong { font-size: 14px; }
+  #classic-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #classic-options .option { grid-template-columns: 35px minmax(0, 1fr); column-gap: 4px; }
+  #classic-options strong { font-size: 13px; }
+}
+@media (min-width: 540px) and (max-height: 500px) {
+  #chooser { --pad: 12px; }
+  #settings { grid-template-columns: minmax(0, 1fr) 120px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 18px; }
+  .dialog-head { grid-column: 1 / -1; }
+  #settings fieldset { margin: 0; }
+  #settings .scenes { grid-row: 2 / 4; }
+  #cut-options { grid-template-columns: 1fr; gap: 4px; }
+  .cuts .option { padding: 5px; }
+  .apply { width: 100%; }
 }
