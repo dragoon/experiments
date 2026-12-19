@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { createGulls } from "./wildlife.js?v=24";
+import { createGulls } from "./wildlife.js?v=26";
 import { createCoast } from "./coast.js?v=24";
-import { createOcean, createSky } from "./seaSky.js?v=25";
+import { createOcean, createSky } from "./seaSky.js?v=26";
 import { createAtmosphere } from "./weather.js?v=24";
 
 const presets = {
@@ -82,7 +82,7 @@ export function createEnvironment(scene, reduced) {
     u.beamCount.value = light.beamCount;
     u.beacon.value.setHex(light.color).convertLinearToSRGB();
     atmosphere.update(camera, dt);
-    gulls(state.time, u.sunlight.value * (1 - u.night.value));
+    gulls(state.time, u.night.value + u.storm.value < .5);
 
     const fog = u.fog.value;
     scene.fog.near = 29 - 18 * fog * fog;

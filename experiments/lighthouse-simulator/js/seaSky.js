@@ -82,36 +82,45 @@ export function createSky(uniforms) {
   return sky;
 }
 
+// Use the same wave phases for displacement and the continuous surface slope.
+const waves = `
+  const vec4 waveX = vec4(.61, 1.29, 1.31, 0.);
+  const vec4 waveZ = vec4(.83, -.71, 2.77, .56);
+  const vec4 amplitude = vec4(.57, .26, .17, .22);
+  vec4 wavePhase(vec2 p) {
+    return p.x * waveX + p.y * waveZ - time * vec4(1.38, 1.85, 2.63, .91);
+  }
+`;
+
 export function createOcean(uniforms, shore) {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...uniforms, shore: { value: shore } },
     vertexShader: `
       varying vec3 world;
-      varying float wave;
       uniform float swell, time;
+      ${waves}
       void main() {
         vec2 p = position.xy;
-        float t = time;
-        float a = sin(dot(p, vec2(.61, .83)) - t*1.38);
-        float b = sin(dot(p, vec2(1.29,-.71)) - t*1.85);
-        float c = sin(dot(p, vec2(1.31,2.77)) - t*2.63);
-        wave = .57*a + .26*b + .17*c + .22*sin(p.y*.56 - t*.91);
+        float wave = dot(amplitude, sin(wavePhase(p)));
         float height = swell * (wave + .21*wave*wave);
         world = vec3(p.x, height, p.y);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
-    fragmentShader: common + `
+    fragmentShader: common + waves + `
       uniform sampler2D shore;
       uniform vec3 beacon;
       uniform float angle, beamCount;
       varying vec3 world;
-      varying float wave;
       void main() {
         vec2 p = world.xz;
         vec3 eye = cameraPosition-world;
         float dist = length(eye);
         vec3 V = eye/dist;
-        vec3 N = normalize(cross(dFdx(world),dFdy(world)));
+        vec4 phase = wavePhase(p);
+        float wave = dot(amplitude, sin(phase));
+        // Compute the height gradient directly so reflections cross mesh edges smoothly.
+        vec4 slope = swell * (1. + .42 * wave) * amplitude * cos(phase);
+        vec3 N = normalize(vec3(-dot(slope, waveX), 1., -dot(slope, waveZ)));
         float ripples = noise(p * vec2(2.7,6.1) - time*.7);
         float chop = noise(p * vec2(.92,2.12) - time*.43);
         vec3 reflected = reflect(-V, N);
@@ -165,7 +174,7 @@ export function createOcean(uniforms, shore) {
         gl_FragColor = vec4(color,1.);
       }`
   });
-  // Increasing spacing away from the island keeps the foreground faceted.
+  // Concentrate vertices near the island where the wave silhouettes are visible.
   const geo = new THREE.PlaneGeometry(2, 2, 244, 244);
   const pos = geo.attributes.position;
   const expand = n => n * (39 + 180 * Math.pow(n, 6));
