@@ -15,7 +15,7 @@
       "title": "The Last Buoy",
       "slug": "the-last-buoy",
       "path": "experiments/the-last-buoy/",
-      "description": "Pilot a tiny salvage sub through kelp forests and sunken wrecks. Sound the trench and bring your finds back to the buoy.",
+      "description": "Fish among the kelp, winch up lost equipment and restore a silent network of buoys. Something in the trench is listening.",
       "tags": ["three.js", "exploration", "sonar"],
       "accent": "#efbc70",
       "art": "buoy"

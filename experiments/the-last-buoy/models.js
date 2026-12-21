@@ -226,6 +226,7 @@ export function buildSalvage(variant) {
   }
   box(frame, steel, 0, height, 0, .13, .083, 1.44)
   part(frame, new THREE.TorusGeometry(.116, .032, 6, 12), zinc, 0, height + .104, 0)
+  frame.userData.eye = height + .104
   const body = bake(frame)
   body.castShadow = body.receiveShadow = true
   return frame

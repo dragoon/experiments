@@ -18,9 +18,9 @@ const spine = [
 
 function anatomy() {
   const xyz = [], indices = [], colors = [], markings = []
-  const ink = new THREE.Color(0x203946)
-  const slate = new THREE.Color(0x426071)
-  const pearl = new THREE.Color(0xc2d3cf)
+  const ink = new THREE.Color(0x193846)
+  const slate = new THREE.Color(0x436878)
+  const pearl = new THREE.Color(0xd3e5df)
   const tint = new THREE.Color()
   // Shared vertices around a section keep the lighting continuous.
   function loft(stations, sides, sample, reverse = false) {
@@ -42,8 +42,8 @@ function anatomy() {
   loft(spine, 40, ([z,w,h,cy], a) => {
     const v = Math.cos(a)
     const chin = 1 - smooth(z, -7.5, -4)
-    const x = Math.sin(a) * w * (1 - chin * v * .12)
-    const y = cy + v * h
+    const x = Math.sin(a) * w * (1 - chin * v * .18 + chin * .16)
+    const y = cy + v * h * (1 + .22*chin) - .08*chin
     const pale = smooth(-v, .42 + .17 * Math.sin(z * 1.42), .93)
     tint.copy(ink).lerp(slate, .24 + .34 * v * v).lerp(pearl, pale * (1 - .84 * smooth(z, .2, 6)))
     return [x,y,z,tint,1,Math.abs(Math.PI - a)]
@@ -84,10 +84,10 @@ function anatomy() {
       const z = front + (rear - front) * u
       const v = Math.sin(a)
       tint.copy(ink).lerp(pearl,white)
-      return [x*side,y + v*h*(1.27-.66*u) - .061*u,z,tint]
+      return [x*side*(z<1 ? 1.09 : 1.),y + v*h*(1.27-.66*u) - .061*u,z,tint]
     }
     loft(sections, 14, (section,a) => blade(section, a,
-      smooth(section[0],1.98,3.59) * (.76 + .19*Math.cos(a)) + .04), side === 1)
+      smooth(section[0],1.98,3.59) * (.87 + .09*Math.cos(a)) + .04), side === 1)
     // A distinct central notch, crescent leading edge and swept tips.
     const fluke = [
       [0,0,7.18,8.19,.154],[.21,0,7.16,8.61,.18],[.49,.013,7.07,8.79,.201],
@@ -128,13 +128,15 @@ export function whale() {
     shader.fragmentShader = 'varying vec3 hideMark;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
+        float rim = pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
+        totalEmissiveRadiance += .09*diffuseColor.rgb + vec3(.04,.34,.49)*rim;
         if (hideMark.x > .5) {
           float a = hideMark.y;
           float z = hideMark.z;
           float jaw = 1.58 - .29*smoothstep(-7.83,-5.19,z) + .18*smoothstep(-5.22,-4.53,z);
           float mouth = 1. - smoothstep(-4.96,-4.54,z);
           float pleats = .5 + .5*cos(a*33.);
-          float detail = 1. - smoothstep(.03,.14,fwidth(a));
+          float detail = 1. - smoothstep(.055,.23,fwidth(a));
           float fleck = sin(a*17. + 2.*sin(z*3.)) * sin(5.*z + sin(a*29.));
           float mottle = sin(a*23.+z*3.) * sin(z*4. - a*7. + 2.*fleck);
           diffuseColor.rgb *= 1. + .085*fleck + .075*mottle;
@@ -142,7 +144,8 @@ export function whale() {
           float throat = (1.-smoothstep(-3.4,.8,z)) * (1.-smoothstep(.86,1.32,a));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44,.546,.57), throat*.73);
           diffuseColor.rgb *= 1. - throat * detail * .49 * pow(pleats,3.);
-          diffuseColor.rgb *= 1. - mouth * .93 * (1.-smoothstep(.016,.057,abs(a-jaw)));
+          diffuseColor.rgb += vec3(.16,.23,.23)*mouth*(1.-smoothstep(.025,.14,abs(a-jaw+.13)));
+          diffuseColor.rgb *= 1. - mouth * .93 * (1.-smoothstep(.012,.077,abs(a-jaw)));
         }
       `)
   }
@@ -156,15 +159,17 @@ export function animateWhale(animal) {
   animal.geometry = animal.geometry.clone()
   const p = animal.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage)
   return (time, turn = 0) => {
-    const t = time * .99 + .37 * Math.sin(.5*time)
+    const t = time * 1.16 + .36 * Math.sin(.56*time)
+    const drive=.18+.82*smooth(Math.cos(time*.31),-.65,.35)
     for (let i = 0; i < rest.count; i++) {
       const x = rest.getX(i), y = rest.getY(i), z = rest.getZ(i)
       const arm = z < 1 ? Math.max(0,Math.abs(x)-1.9) : 0
       const roll = arm * .184 * Math.sin(t*.67 - arm*.16 + Math.sign(x)*.52)
       const reach = Math.max(0,z+.6)
-      const bend = .027 * reach * Math.sin(t - .268 * z)
+      const bend = .025 * reach * Math.sin(t - .246 * z)*drive
+      const feather = smooth(z,6.9,8.8)*.46*Math.cos(t-2.1)*drive
       const curl = turn * (.016 * z * z + .019 * reach * reach)
-      p.setXYZ(i, x - curl, y + reach*Math.sin(bend) + roll, z + reach*(Math.cos(bend)-1))
+      p.setXYZ(i, x - .55*curl, y + reach*Math.sin(bend) + roll + feather, z + reach*(Math.cos(bend)-1))
     }
     p.needsUpdate = true
     animal.geometry.computeVertexNormals()

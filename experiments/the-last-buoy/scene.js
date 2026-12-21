@@ -1,20 +1,24 @@
+import { rig } from './rig.js'
+import { apparitions } from './apparitions.js'
+import { campaign } from './campaign.js'
 import * as THREE from 'three'
 import { marineLife } from './wildlife.js'
 import { reef } from './reef.js'
 import { underwater, waterSurface } from './water.js'
 import { shoals } from './shoal.js'
 import { bounds, clamp, distance, floor, buoys, obstruction, randomStream, salvage, sub, target, wrecks } from './ocean.js'
-import { buildBuoy, buildSalvage, buildSub, buildWreck, cylinder } from './models.js'
+import { buildBuoy, buildSalvage, buildSub, buildWreck, cylinder, lamp } from './models.js'
 
 const canvas = document.querySelector('#sea')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false })
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(52, 1, .16, 76)
+export const camera = new THREE.PerspectiveCamera(52, 1, .16, 76)
 const random = randomStream(882)
 const point = new THREE.Vector3()
 const clock = { value: 0 }
 const wave = { value: new THREE.Vector4(0, 0, 0, -100) }
-const drawWater = underwater(renderer, camera, clock, wave)
+const shadow = { value: new THREE.Vector4() }
+const drawWater = underwater(renderer, camera, clock, wave, shadow)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
 const sun = new THREE.DirectionalLight(0xfff4d4, 2.6)
@@ -86,8 +90,11 @@ scene.add(signal)
 const tether = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1, 5), new THREE.MeshBasicMaterial({color: 0xc3bd97}))
 const vertical = new THREE.Vector3(0, 1, 0)
 scene.add(tether)
+const focusRig = rig(scene, camera, boat, signal)
 const stations = buoys.map(stop => {
   const buoy = place(buildBuoy(), stop)
+  // The orange navigation lamp stays lit when the research relay shuts down.
+  buoy.userData.relay = lamp(buoy,0x42ffe7,0,2.66,0,.155)
   const cableLength = floor(stop.x, stop.z)
   cylinder(scene, 0x20343b, stop.x, -cableLength / 2, stop.z, .063, cableLength)
   return buoy
@@ -122,11 +129,36 @@ function recoveries() {
     model.position.copy(bottom)
     model.quaternion.copy(orientation)
     model.scale.setScalar(1)
-    if (item.collected) {
-      const t = THREE.MathUtils.smootherstep(age, .15, 1.45)
+    if (item.collected || sub.line?.target===item) {
+      const t = item.collected ? .68+.32*THREE.MathUtils.smootherstep(age, 0, 1.45) : sub.line.progress*.68
       model.position.lerp(boat.position, t)
+      model.position.y += Math.sin(t * Math.PI) * .65
       model.quaternion.slerp(boat.quaternion, t)
+      if (!item.collected && sub.line.mode === 'lift') {
+        const stroke = Math.sin((sub.line.progress * sub.line.steps % 1) * Math.PI)
+        model.position.y += .11 * stroke
+        model.rotateZ(.12 * stroke)
+      }
       model.scale.setScalar(1 - .72 * THREE.MathUtils.smoothstep(t, .73, 1))
+      if (!item.collected) {
+        // Trapped air escapes from the frame on each stroke.
+        const line = sub.line
+        if (line.lifts) {
+          const time = line.age + (line.mode === 'lift' ? 0 : .46)
+          for (let i=0; i<9; i++) {
+            const u = time - i*.035
+            if (u < 0 || u > 1.25) continue
+            dummy.position.copy(model.position)
+            dummy.position.x += Math.sin(i * 7 + u) * .83
+            dummy.position.z += Math.cos(i * 3 + u) * .68
+            dummy.position.y += .75 + u * (2.3 + i * .15)
+            dummy.scale.setScalar((1.3 - u) * (.6 + .5 * (i % 3)))
+            dummy.updateMatrix()
+            leaks.setMatrixAt(count++, dummy.matrix)
+          }
+        }
+        continue
+      }
       tether.visible = true
       tether.position.lerpVectors(model.position, boat.position, .5)
       point.subVectors(boat.position, model.position)
@@ -235,6 +267,7 @@ const stern = new THREE.Vector3()
 const swim = shoals(scene, clock, disturb)
 const dummy = new THREE.Object3D()
 const encounter = marineLife(scene, clock)
+const haunt = apparitions(scene,camera,shadow)
 
 const bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1),
   new THREE.MeshBasicMaterial({ color: 0xb1f6ff, transparent: true, opacity: .37, depthWrite: false }), 56)
@@ -246,8 +279,10 @@ let bubbleTime = 0
 
 function wildlife(dt) {
   const t = sub.time
-  swim(t, dt)
-  encounter(t)
+  swim(t, dt, camera)
+  encounter(t,dt)
+  focusRig(equipment)
+  haunt(t)
   boat.localToWorld(stern.set(0, 0, 3))
   const falloff = Math.exp(-dt * 1.4)
   const deep = clamp((sub.y - 22) / 42, 0, 1)
@@ -303,6 +338,17 @@ export function orbit(dx, dy) {
 }
 
 function follow(dt, drag) {
+  if(sub.ending?.branch==='off' && sub.ending.age<9){
+    const age=sub.ending.age
+    const b=buoys[3-Math.floor(age/3)]
+    const yaw=.32*(age%3)+.2
+    const span=10+age%3
+    camera.position.set(b.x+span*Math.cos(yaw),-b.y+2,b.z+span*Math.sin(yaw))
+    camera.lookAt(b.x,-b.y+.12,b.z)
+    camera.updateMatrixWorld()
+    return
+  }
+  if(sub.ending)azimuth*=Math.exp(-dt*3)
   if (sub.thrust > .03 && !drag?.orbit && sub.time > orbitUntil) {
     azimuth *= Math.exp(-dt * 1.68)
     const tilt = THREE.MathUtils.smoothstep(sub.y, 4, 11)
@@ -341,7 +387,7 @@ function contact() {
   marker.hidden = true
   const item = target()
   const d = distance(item, sub)
-  if (!item.name || d < 5 || d > 68 || sub.finished) return
+  if (!item.name || d < 5 || d > 68 || sub.ending || sub.line) return
   point.set(item.x, -item.y + 1.6, item.z).project(camera)
   if (point.z > 1 || point.z < -1 || Math.abs(point.x) > .87 || Math.abs(point.y) > .77) return
   marker.hidden = false
@@ -354,27 +400,36 @@ function contact() {
 export function render(dt, drag) {
   adjustResolution(dt)
   clock.value = sub.time
-  const depth = clamp((sub.y - 9) / 69, 0, 1)
+  const cut=sub.ending?.branch==='off' && sub.ending.age<9
+  const view=cut?buoys[3-Math.floor(sub.ending.age/3)]:sub
+  boat.visible=!cut
+  const depth = clamp((view.y - 9) / 69, 0, 1)
   scene.background.setHex(0x011324)
-  sun.position.set(sub.x - 27, 50 - sub.y, sub.z - 18)
-  sun.target.position.set(sub.x, -sub.y, sub.z)
+  sun.position.set(view.x - 27, 50 - view.y, view.z - 18)
+  sun.target.position.set(view.x, -view.y, view.z)
   sun.intensity = 3.7 * (1 - depth)
   sun.shadow.autoUpdate = depth < 1
   sky.intensity = 1.45 - depth * 1.28
   cabin.intensity = 16 + depth * 21
   flood.intensity = sub.light ? 9 + 41 * depth : 0
   const goal = target()
+  signal.color.set(0xffa349)
   signal.position.set(goal.x, 1.8 - goal.y, goal.z)
   signal.intensity = goal.name ? 20 + 6 * Math.sin(sub.time * 3.3) : 0
-  const aim = clamp((goal.y - sub.y) / Math.max(5, distance(goal, sub)), -.23, .68)
+  const aimAt=sub.line?.target||sub.focus||goal
+  const aim = clamp((aimAt.y - sub.y) / Math.max(5, distance(aimAt, sub)), -.38, .68)
   search.target.position.y += (-3.4 - aim * 10 - search.target.position.y) * (1 - Math.exp(-dt * 2.7))
   boat.position.set(sub.x, -sub.y + Math.sin(sub.time * 1.5) * .09, sub.z)
   boat.rotation.set(sub.pitch, -sub.heading, -sub.turn * .105, 'YXZ')
   screw.rotation.z += dt * (1.5 + sub.thrust * 23)
   beacon.children[0].material.opacity = .55 + .42 * Math.sin(sub.time * 4)
-  search.intensity = sub.light ? 720 : 0
+  search.intensity = sub.light && !cut ? 720 : 0
   for (const lamp of headlights) lamp.visible = sub.light
   stations.forEach((station, i) => {
+    const silent=sub.ending?.branch==='off' && sub.ending.age>(3-i)*3+1.45
+    const relay=station.userData.relay
+    relay.visible=campaign.active.includes(i-1)&&!silent
+    relay.scale.setScalar(1+.34*Math.cos(sub.time*4))
     station.position.y = -buoys[i].y + Math.sin(sub.time * 1.2) * .24
   })
   recoveries()
@@ -382,6 +437,21 @@ export function render(dt, drag) {
     const { x, y, z, start } = sub.pulse
     wave.value.set(x, -y, z, (sub.time - start) * 35)
   } else wave.value.w = -100
+  if(sub.reply || sub.ending){
+    const t=sub.ending?.age??sub.time-sub.reply.start
+    const send=sub.ending?.branch==='send'
+    const off=sub.ending?.branch==='off'
+    wave.value.set(sub.x,-sub.y,sub.z,off?-1:((t+1.1)%3)*23)
+    if(send) {
+      flood.intensity=80+150*Math.sin(t*1.24)**2
+      sky.intensity=.5+.7*Math.cos(t*2)
+    }
+    if(cut){
+      signal.position.set(view.x,-view.y+2.66,view.z)
+      signal.color.set(0x47ffdb)
+      signal.intensity=65*(1-THREE.MathUtils.smoothstep(t%3,1.1,1.65))
+    }
+  }
   follow(dt, drag)
   wildlife(dt)
   contact()

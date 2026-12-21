@@ -81,7 +81,7 @@ export function waterSurface(clock) {
   return { surface, disturb }
 }
 
-export function underwater(renderer, camera, clock, wave) {
+export function underwater(renderer, camera, clock, wave, shadow) {
   const target = new THREE.WebGLRenderTarget(1, 1, {
     type: renderer.extensions.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType,
     depthTexture: new THREE.DepthTexture(1, 1),
@@ -98,7 +98,7 @@ export function underwater(renderer, camera, clock, wave) {
       projectionInverse: { value: camera.projectionMatrixInverse },
       eye: { value: camera.matrixWorld }, ripples: { value: sunlight() },
       lamp: { value: lamp }, direction: { value: direction },
-      lightOn: { value: 1 }, clock, wave
+      lightOn: { value: 1 }, clock, wave, shadow
     },
     vertexShader: `
       varying vec2 coord;
@@ -111,7 +111,7 @@ export function underwater(renderer, camera, clock, wave) {
       uniform sampler2D image, distances, ripples;
       uniform mat4 projectionInverse, eye;
       uniform vec3 lamp, direction;
-      uniform vec4 wave;
+      uniform vec4 wave, shadow;
       uniform float clock, lightOn;
 
       float grain(vec2 p) {
@@ -170,6 +170,19 @@ export function underwater(renderer, camera, clock, wave) {
         float thickness = max(d - 12., 0.);
         vec3 trans = exp(-vec3(.059, .034, .031) * thickness * (1. + .34 * (1. - daylight)));
         vec3 col = mix(haze, base, trans) + scatter;
+        // Project a moving wing onto submerged surfaces from the reconstructed
+        // world position. The shadow follows the slopes and wraps across wrecks.
+        if (shadow.w > 0. && end.y < origin.y - 1.) {
+          vec2 dxy = end.xz - shadow.xy;
+          float c=cos(shadow.z), s=sin(shadow.z);
+          float wing=abs(c*dxy.x-s*dxy.y)/12.;
+          float along=s*dxy.x+c*dxy.y;
+          float chord=max(0.,1.-pow(wing,1.5))*(6.5+1.4*cos(wing*7.));
+          float edge=3.5-5.*wing-along;
+          float shade=smoothstep(-.8,.6,edge)*(1.-smoothstep(chord-.6,chord+.8,edge));
+          shade *= 1.-smoothstep(.91,1.08,wing);
+          col*=1.-.91*shadow.w*shade;
+        }
         if (wave.w > 0. && wave.w < 75.) {
           float delta = wave.w - length(end - wave.xyz);
           col += vec3(.045,.84,.7) * exp(-abs(delta)*1.8 - d*.034);
