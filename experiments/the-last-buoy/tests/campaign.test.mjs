@@ -176,10 +176,62 @@ test('a ping disperses the school, but the listener attacks the last noise locat
   const e = startEvent(sub, 2, noop)
   tick()
   assert.equal(e.phase, 'wind')
+  assert.ok(sub.scattered > sub.time)
+  assert.deepEqual(e.aim, { x: sub.pulse.x, y: sub.pulse.y, z: sub.pulse.z })
   sub.x += 12
   for (let i = 0; i < 230; i++) tick({ ...idle, rudder: 1 })
   assert.equal(sub.hull, 3)
   assert.equal(e.resolved, true)
+})
+
+test('the Answer echoes each sonar wave once without emitting another scan', () => {
+  reset()
+  const e = startEvent(sub, 7, noop)
+  const replies = []
+  function advance(seconds) {
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      sub.time += dt
+      signals(
+        sub,
+        2,
+        dt,
+        noop,
+        (name) => {
+          if (name === 'returnPing') replies.push(e.age)
+        },
+        noop
+      )
+    }
+  }
+  ping()
+  const pulse = sub.pulse
+  advance(0.5)
+  assert.equal(replies.length, 0)
+  advance(2)
+  assert.deepEqual(replies, [e.echoAt])
+  assert.equal(sub.pulse, pulse)
+  assert.ok(ping())
+  advance(1)
+  assert.equal(replies.length, 2)
+  assert.equal(e.echoAt, replies[1])
+  sub.light = false
+  advance(3)
+  assert.equal(e.resolved, true)
+  assert.equal(sub.hull, 3)
+})
+
+test('the Lanterns chime together and break formation for a decoy', () => {
+  reset()
+  const e = startEvent(sub, 3, noop)
+  sub.time = e.start + e.nextCall + dt
+  const calls = []
+  signals(sub, 1, dt, noop, (name) => calls.push(name), noop)
+  assert.deepEqual(calls, ['chimes'])
+  assert.equal(e.callAt, e.age)
+  assert.ok(launchDecoy(sub, noop))
+  signals(sub, 1, dt, noop, noop, noop)
+  assert.equal(e.bait, sub.decoy)
+  assert.equal(e.phase, 'leave')
 })
 
 test('the third breach triggers one tow, while docking repairs a damaged hull', () => {

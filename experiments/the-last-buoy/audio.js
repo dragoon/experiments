@@ -235,6 +235,13 @@ export function sound(action, side = 0) {
     case 'hook':
       note(950, 1270, 0.08, 0.21)
       break
+    case 'returnPing':
+      // A slowed, two-octave answer to the sub's five sonar echoes.
+      for (let i = 0; i < 5; i++) {
+        note(244, 232, 0.22 * 0.65 ** i, 1.8, 0.46 * i, 0.048, side)
+        note(122, 115, 0.13 * 0.64 ** i, 2.1, 0.46 * i, 0.11, -side)
+      }
+      break
     case 'ping':
       for (let i = 0; i < 5; i++) note(975, 930, 0.26 * 0.52 ** i, 1.35, 0.32 * i)
       note(490, 460, 0.115, 1.6)

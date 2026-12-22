@@ -94,7 +94,7 @@ export function marineLife(scene, clock) {
       animal.scale.setScalar(0.38 + rand() * 0.84)
       halo.material.color.set(Math.sin(animal.scale.x * 31) > 0 ? 0xb46dff : 0x52faff)
       scene.add(animal)
-      swarm.push({ animal, x, y, z, size: animal.scale.x })
+      swarm.push({ animal, x, y, z, size: animal.scale.x, lift: 0 })
     }
   }
   const tangent = new THREE.Vector3()
@@ -146,19 +146,23 @@ export function marineLife(scene, clock) {
       if (large) stroke(time, turn)
       else stroke(time)
     }
-    for (const { animal, x, y, z, size } of swarm) {
+    for (const jelly of swarm) {
+      const { animal, x, y, z, size } = jelly
       animal.visible = Math.hypot(x - sub.x, z - sub.z, y - sub.y) < 56
       if (!animal.visible) continue
       const beat = time * (2.32 - 0.61 * size) + size * 82
       const drift = time * 0.14 + y
       const separation = animal.position.distanceTo(relative.set(sub.x, -sub.y, sub.z))
+      // Pressure from the hull carries nearby bells and their long arms upwards.
+      const lift = (1 - THREE.MathUtils.smoothstep(separation, 5, 17)) * 7
+      jelly.lift += (lift - jelly.lift) * (1 - Math.exp(-1.35 * dt))
       animal.children[0].material.opacity =
         (0.58 + 0.18 * Math.cos(beat)) *
         THREE.MathUtils.smoothstep(y, 22, 83) *
         (1 - THREE.MathUtils.smoothstep(separation, 21, 38))
       animal.position.set(
         x + 2.1 * Math.sin(drift),
-        -y + Math.sin(drift * 1.3) * 1.4 + 0.28 * size * (Math.sin(beat) + 0.18 * Math.sin(2 * beat)),
+        -y + jelly.lift + Math.sin(drift * 1.3) * 1.4 + 0.28 * size * (Math.sin(beat) + 0.18 * Math.sin(2 * beat)),
         z + 0.87 * Math.cos(drift)
       )
       animal.rotation.set(0.17 * Math.cos(drift), drift * 0.36, -0.34 * Math.cos(drift * 0.83))

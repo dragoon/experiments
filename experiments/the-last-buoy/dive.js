@@ -60,6 +60,10 @@ function finale(dt) {
   const before = e.age
   e.age = Math.min(13, e.age + dt)
   if (send && before < 6 && e.age >= 6) audio.sound('ping')
+  if (send && before < 9 && e.age >= 9) {
+    e.echoAt = e.age
+    audio.sound('returnPing')
+  }
   const i = Math.min(3, Math.floor(e.age / 3))
   document.querySelector('#final small').textContent = send
     ? 'THE SILENT NETWORK  /  TRANSMIT'

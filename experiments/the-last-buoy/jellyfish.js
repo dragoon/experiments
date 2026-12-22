@@ -80,7 +80,7 @@ export function jellyfish(clock) {
         disc = position.xz;
         part = tissue;
         warmth = .5 + .5 * sin(size * 31.);
-        visibility = smoothstep(.35, 2.2, -view.z) * (1. - smoothstep(35., 53., -view.z));
+        visibility = smoothstep(2., 9., -view.z) * (1. - smoothstep(35., 53., -view.z));
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `

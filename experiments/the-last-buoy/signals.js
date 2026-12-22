@@ -189,6 +189,7 @@ function hunter(sub, e, dt, sound, notify, tow) {
       const source = !school && heard ? sub.pulse : sub
       e.aim = { x: source.x, y: source.y, z: source.z }
       phase(e, 'wind')
+      if (!school) sub.scattered = sub.time + 6
       sound(school ? 'swarm' : 'locate')
     }
   } else if (e.phase === 'wind') {
@@ -239,6 +240,7 @@ export function signals(sub, region, dt, notify, sound, tow, finds = []) {
     return
   }
   if (e.age > e.nextCall && e.id !== 1) {
+    e.callAt = e.age
     sound(cues[e.id], Math.sin(Math.atan2(e.x - sub.x, sub.z - e.z) - sub.heading) * 0.8)
     e.nextCall = e.age + range(3.5, 7)
   }
@@ -324,6 +326,19 @@ export function signals(sub, region, dt, notify, sound, tow, finds = []) {
       }
     }
     return
+  }
+  // Answer the transmitted pulse once, when its wave reaches the animal.
+  // This is an acoustic reply only. It must not trigger a second sonar scan.
+  const pulse = sub.pulse
+  if (
+    pulse &&
+    pulse.start >= e.start &&
+    pulse.start !== e.heardAt &&
+    (t - pulse.start) * 35 >= gap(e, pulse)
+  ) {
+    e.heardAt = pulse.start
+    e.echoAt = e.age
+    sound('returnPing', e.side * 0.48)
   }
   // The last transmission follows the sub until it loses the light and noise.
   if (!sub.light && quiet(sub, e)) e.quiet += dt
