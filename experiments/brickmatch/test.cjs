@@ -288,6 +288,26 @@ test("collection totals match an independent count from the expanded set invento
   );
 });
 
+test("My sets routes CSVs into collection previews and JSON into favorites", async () => {
+  const db = await catalog;
+  const sets = "\uFEFFSet Number,Quantity,Notes\n5899-1,2,House";
+  const parts = "part_num;color_id;quantity\n3001;14;3";
+  const backup = '{"format":"brickmatch-sets","version":1,"sets":[{"id":"5899-1"}]}';
+  const first = context.parseCollectionImport([sets, "8156-1,1"], db);
+  assert.equal(first.source, "sets");
+  assert.equal(first.data.sets.count, 3);
+  const next = context.parseCollectionImport([parts], db, first.data);
+  assert.equal(next.source, "loose");
+  assert.equal(next.data.total, first.data.total + 3);
+  assert.equal(context.importKind("3001,Yellow,3"), "loose");
+  const json = context.parseCollectionImport(["\uFEFF" + backup], db, next.data);
+  assert.equal(json.source, "backup");
+  assert.equal(json.text, backup);
+  assert.throws(() => context.parseCollectionImport([sets, parts], db), /separately/);
+  assert.throws(() => context.parseCollectionImport([backup, sets], db), /separately/);
+  assert.throws(() => context.parseCollectionImport([parts, parts], db), /one parts CSV/);
+});
+
 test("owned set CSVs expand exact set numbers once per copy, including multiple files", async () => {
   const db = await catalog;
   const imported = context.parseOwnedSets(

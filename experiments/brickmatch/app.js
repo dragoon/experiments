@@ -447,7 +447,7 @@ function renderCollection() {
   $("#saveInfo").classList.toggle("warning", !collection.persistent);
   $("#saveInfo").textContent =
     (collection.persistent
-      ? "Saved in this browser. Download a backup to keep a copy or move your sets to another device."
+      ? "Import a Rebrickable CSV to match your collection. JSON backups save and restore your favorites."
       : storageWarning) +
     (missing
       ? " Some saved sets are missing from this catalog. Their numbers are included in backups."
@@ -468,13 +468,20 @@ function downloadCollection() {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
+async function readImport(files) {
+  if (files.reduce((n, f) => n + f.size, 0) > 10 * 1024 * 1024)
+    throw Error("Choose up to 10 MB of files.");
+  const texts = await Promise.all(files.map((file) => file.text()));
+  return parseCollectionImport(texts, db, owned);
+}
+
 function showSaved(query = "", scroll = 0) {
   openDialog(
     "My sets",
     `<div class="backupActions">
-       <button class="primary" id="backup">${icon("download")}Download backup</button>
-       <button class="control" id="restore">${icon("upload")}Restore backup</button>
-       <input id="backupFile" type="file" accept=".json,application/json" hidden>
+       <button class="primary" id="restore">${icon("upload")}Import CSV or JSON</button>
+       <button class="control" id="backup">${icon("download")}Download backup</button>
+       <input id="backupFile" type="file" accept=".csv,text/csv,.json,application/json" multiple hidden>
      </div>
      <p class="note" id="saveInfo"></p>
      <p id="restoreResult" role="status"></p>
@@ -488,22 +495,36 @@ function showSaved(query = "", scroll = 0) {
   $("#backup").onclick = downloadCollection;
   $("#restore").onclick = () => $("#backupFile").click();
   $("#backupFile").onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = [...e.target.files];
+    if (!files.length) return;
     e.target.value = "";
     const result = $("#restoreResult");
+    const button = $("#restore");
+    button.disabled = true;
+    let incoming;
     try {
-      if (file.size > 10 * 1024 * 1024) throw Error();
-      const text = await file.text();
-      if (!result.isConnected || !modal.open) return;
-      const { added, unavailable } = collection.restore(text);
+      incoming = await readImport(files);
+    } catch (err) {
+      result.textContent = err.message;
+      return;
+    } finally {
+      button.disabled = false;
+    }
+    if (!result.isConnected || !modal.open) return;
+    if (incoming.source !== "backup") {
+      const search = $("#savedQuery").value;
+      const top = body.scrollTop;
+      return manageParts(incoming, () => showSaved(search, top));
+    }
+    try {
+      const { added, unavailable } = collection.restore(incoming.text);
       $("#savedQuery").value = "";
       updateCollection();
       result.textContent =
         (added ? `Added ${added} ${added === 1 ? "set" : "sets"}.` : "No new sets to add.") +
         (unavailable ? ` Skipped ${unavailable} unavailable in this catalog.` : "");
     } catch {
-      result.textContent = "Couldn’t restore this file. Choose a BrickMatch JSON backup.";
+      result.textContent = "This JSON file isn’t a BrickMatch backup. Choose a saved sets backup or a Rebrickable CSV.";
     }
   };
   renderCollection();
@@ -545,7 +566,7 @@ function setMode(personal) {
 }
 $("#manualMode").onclick = () => setMode(false);
 $("#matchCSV").onclick = () => (owned ? setMode(true) : manageParts());
-$("#manage").onclick = manageParts;
+$("#manage").onclick = () => manageParts();
 $("#hidePacks").onchange = $("#hideOwned").onchange = renderResults;
 const thresholds = document.querySelectorAll('#threshold input[type="number"]');
 function resetThresholds() {
@@ -608,7 +629,7 @@ function setCount(sets) {
   return format(sets.count) + (sets.count === 1 ? " set" : " sets");
 }
 
-function manageParts() {
+function manageParts(incoming, onCancel) {
   const { loose, sets } = owned ?? {};
   openDialog(
     "My collection",
@@ -692,7 +713,7 @@ function manageParts() {
     showStock(data.stock);
     if (!pending) return;
     body.scrollTop = 0;
-    $("#cancelCSV").onclick = () => (owned ? manageParts() : modal.close());
+    $("#cancelCSV").onclick = onCancel ?? (() => (owned ? manageParts() : modal.close()));
     $("#applyCSV").onclick = () => {
       try {
         if (importingSets) saveOwnedSets(current.copies);
@@ -708,7 +729,8 @@ function manageParts() {
       setMode(true);
     };
   }
-  if (owned) preview(owned);
+  if (incoming) preview(incoming.data, incoming.source);
+  else if (owned) preview(owned);
 
   function remove(source, key, label) {
     const message = owned[source].temporary
@@ -735,18 +757,15 @@ function manageParts() {
   $("#csvFile").onchange = $("#setsFile").onchange = async (e) => {
     const files = [...e.target.files];
     if (!files.length) return;
-    const importingSets = e.target.id === "setsFile";
     e.target.value = "";
     const buttons = body.querySelectorAll("#sources button");
     buttons.forEach((button) => (button.disabled = true));
     warn("");
     try {
-      if (files.reduce((n, f) => n + f.size, 0) > 10 * 1024 * 1024)
-        throw Error("Choose up to 10 MB of CSV files.");
-      const texts = await Promise.all(files.map((file) => file.text()));
+      const incoming = await readImport(files);
       if (!error.isConnected || !modal.open) return;
-      if (importingSets) preview(combineParts(loose, parseOwnedSets(texts, db)), "sets");
-      else preview(combineParts(parseParts(texts[0], db), sets), "loose");
+      if (incoming.source === "backup") return warn("Restore JSON backups under My sets → Import CSV or JSON.");
+      preview(incoming.data, incoming.source);
     } catch (err) {
       if (error.isConnected && modal.open) warn(err.message);
     } finally {

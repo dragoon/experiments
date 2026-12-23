@@ -52,13 +52,33 @@ function csvColumns(text, aliases) {
 }
 
 const quantityHeaders = ["quantity", "qty", "count"];
+const partHeaders = ["partnum", "partnumber", "partid", "partno", "part"];
+const colorHeaders = ["colorid", "color", "colorname"];
+const setHeaders = ["setnum", "setnumber", "setno", "setid", "set", "number"];
+
+// Route by contents. Browser file pickers can report a CSV as plain text.
+function importKind(text) {
+  if (/^\s*[\[{]/.test(text)) return "backup";
+  const { first, columns: [part, color, set] } = csvColumns(text, [partHeaders, colorHeaders, setHeaders]);
+  if (part !== undefined || color !== undefined) return "loose";
+  if (set !== undefined || first.length <= 2) return "sets";
+  return "loose";
+}
+
+function parseCollectionImport(texts, db, existing) {
+  const kinds = new Set(texts.map(importKind));
+  if (kinds.size !== 1) throw Error("Import set lists, loose parts and backups separately.");
+  const [source] = kinds;
+  if (source === "sets") {
+    return { source, data: combineParts(existing?.loose, parseOwnedSets(texts, db)) };
+  }
+  if (texts.length !== 1) throw Error("Choose one parts CSV or one JSON backup at a time.");
+  if (source === "backup") return { source, text: texts[0].trim() };
+  return { source, data: combineParts(parseParts(texts[0], db), existing?.sets) };
+}
 
 function parseParts(text, db) {
-  const { first, rows, columns } = csvColumns(text, [
-    ["partnum", "partnumber", "partid", "partno", "part"],
-    ["colorid", "color", "colorname"],
-    quantityHeaders,
-  ]);
+  const { first, rows, columns } = csvColumns(text, [partHeaders, colorHeaders, quantityHeaders]);
   const hasHeader = columns.some((i) => i !== undefined);
   if ((hasHeader && columns.includes(undefined)) || (!hasHeader && first.length !== 3))
     throw Error("Use three columns named Part, Color and Quantity.");
@@ -122,7 +142,7 @@ function parseOwnedSets(files, db) {
   let count = 0;
   for (const text of files) {
     const { first, rows, columns } = csvColumns(text, [
-      ["setnum", "setnumber", "setno", "setid", "set", "number"],
+      setHeaders,
       [...quantityHeaders, "owned", "quantityowned"],
     ]);
     let [idColumn, qtyColumn] = columns;

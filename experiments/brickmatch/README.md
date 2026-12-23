@@ -26,7 +26,9 @@ Only part numbers in your collection contribute to the score. If you own two red
 
 Tap a heart or choose **Save to My sets** on a set. Open **My sets** to see the latest saves first or search by name, theme or set number. Tap the filled heart to remove a set.
 
-The list uses the existing `brickmatch-saved` browser storage key. Before switching browsers, moving the app or clearing site data, choose **Download backup**. The JSON file contains set numbers, names, years and piece counts. **Restore backup** merges by exact set number, preserves existing entries and skips unknown sets. There is no automatic cloud sync.
+Choose **Import CSV or JSON** to preview Rebrickable set lists or a loose parts CSV for matching. Confirm the preview to update your collection. CSV imports leave your favorites alone.
+
+Favorites use the `brickmatch-saved` browser storage key. Before switching browsers, moving the app or clearing site data, choose **Download backup**. The JSON file contains set numbers, names, years and piece counts. Select it via **Import CSV or JSON** to merge favorites by exact set number, preserve existing entries and skip unknown sets. There is no automatic cloud sync.
 
 ## Refreshing the snapshot
 
