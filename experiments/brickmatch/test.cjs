@@ -17,6 +17,24 @@ const catalog = vm.runInContext(
   context,
 );
 
+test("parts packs span multiple themes and remain searchable alongside regular builds", async () => {
+  const db = await catalog;
+  const byId = new Map(db.sets.map((s) => [s.id, s]));
+  for (const id of ["991426-1", "10061-1", "5217-1", "6116-1", "4421-1", "10698-1"]) {
+    assert.equal(byId.get(id).partsPack, true, id);
+  }
+  for (const set of db.sets) {
+    if (/black plates|box of bricks/i.test(set.name)) assert.equal(set.partsPack, true, set.name);
+  }
+  // Bucket Wheel Excavator, Buildable Brick Box, Police Brick Box, BULK Drill Machine.
+  for (const id of ["42055-1", "40118-1", "60270-1", "44025-1"]) {
+    assert.equal(byId.get(id).partsPack, false, id);
+  }
+  const plate = db.byId.get("3020");
+  const matches = db.match([{ part: plate, color: 0, qty: 1 }]);
+  assert.ok(matches.has(byId.get("3483-1").index));
+});
+
 test("names, colors, design numbers and element numbers", async () => {
   const index = await catalog;
   for (const query of ["Brick 2 x 4", "2×4 brick", "3001", "#3001"]) {
@@ -268,4 +286,101 @@ test("collection totals match an independent count from the expanded set invento
     scores.have[version],
     rows.reduce((sum, row) => sum + Math.min(row.qty, stock.get(row.part).get(row.color) || 0), 0),
   );
+});
+
+test("owned set CSVs expand exact set numbers once per copy, including multiple files", async () => {
+  const db = await catalog;
+  const imported = context.parseOwnedSets(
+    [
+      '\uFEFFSet Number,Quantity,Name\r\n5899-1,2,"House, small"\r\n5899-1,1,House\nunknown,1,Missing',
+      "Quantity;Set_Num\n1;8156\n0;3001-1",
+      "Set,Qty\n71054-2,1",
+    ],
+    db,
+  );
+  assert.equal(imported.count, 5);
+  assert.equal(imported.copies.size, 3);
+  assert.deepEqual([...imported.unknown], ["unknown"]);
+  const find = (id) => db.sets.find((s) => s.id === id);
+  assert.equal(imported.copies.get(find("5899-1")), 3);
+  assert.equal(imported.copies.get(find("8156-1")), 1);
+  assert.equal(imported.copies.get(find("71054-2")), 1);
+  const expected = new Map();
+  let total = 0;
+  for (const [set, copies] of imported.copies) {
+    const version = db.data.mapping.indexOf(set.index);
+    for (const { part, color, qty } of db.inventory(version)) {
+      const key = part.id + ":" + color;
+      expected.set(key, (expected.get(key) ?? 0) + copies * qty);
+      total += copies * qty;
+    }
+  }
+  assert.equal(imported.total, total);
+  for (const [part, colors] of imported.stock) {
+    for (const [color, qty] of colors) {
+      const key = part.id + ":" + color;
+      assert.equal(qty, expected.get(key));
+      expected.delete(key);
+    }
+  }
+  assert.equal(expected.size, 0);
+});
+
+test("40 owned sets use only the first inventory of each set, even across a reload", async () => {
+  const db = await catalog;
+  const versions = new Set();
+  const multiple = new Set();
+  for (const i of db.data.mapping) {
+    if (versions.has(i)) multiple.add(i);
+    versions.add(i);
+  }
+  const sample = [...multiple].slice(0, 40).map((i) => db.sets[i]);
+  const imported = context.parseOwnedSets([sample.map((set) => set.id).join("\n")], db);
+  assert.equal(imported.count, 40);
+  const scores = db.compare(imported.stock);
+  for (const set of sample) {
+    const v = db.data.mapping.indexOf(set.index);
+    assert.ok(scores.needed[v] > 0);
+    assert.equal(scores.have[v], scores.needed[v]);
+  }
+  const store = new Map([
+    ["brickmatch-parts", "3001,4,8"],
+    ["brickmatch-saved", '["5899-1"]'],
+  ]);
+  context.saveOwnedSets(imported.copies, { setItem: (key, value) => store.set(key, value) });
+  const restored = context.parseOwnedSets([store.get("brickmatch-owned-sets")], db);
+  assert.deepEqual(restored, imported);
+  assert.equal(store.get("brickmatch-parts"), "3001,4,8");
+  assert.equal(store.get("brickmatch-saved"), '["5899-1"]');
+});
+
+test("combining loose and owned set parts is reversible and repeat imports do not accumulate", async () => {
+  const db = await catalog;
+  const loose = context.parseParts("3001,Yellow,3", db);
+  const sets = context.parseOwnedSets(["Set,Quantity\n5899-1,2"], db);
+  const part = db.byId.get("3001");
+  const combined = context.combineParts(loose, sets);
+  assert.equal(combined.stock.get(part).get(14), 11);
+  assert.equal(combined.total, loose.total + sets.total);
+  assert.equal(context.combineParts(combined.loose, sets).stock.get(part).get(14), 11);
+  assert.equal(context.combineParts(loose, null).stock.get(part).get(14), 3);
+  assert.equal(context.combineParts(null, sets).stock.get(part).get(14), 8);
+  assert.equal(context.combineParts(null, null), null);
+});
+
+test("invalid set lists and unsafe counts cannot silently replace owned sets", async () => {
+  const db = await catalog;
+  for (const csv of [
+    "",
+    "Set,Quantity",
+    "Part,Color,Quantity\n3001,Red,1",
+    "unknown,2",
+    "5899-1,0",
+    "5899-1,1.5",
+    "5899-1,-1",
+    "5899-1,9007199254740991",
+    "5899-1,1\n8156-1,",
+  ]) {
+    assert.throws(() => context.parseOwnedSets([csv], db), csv);
+  }
 });

@@ -1551,7 +1551,7 @@ legend {
   font-weight: 750;
   letter-spacing: -0.02em;
 }
-#threshold input,
+#threshold input[type="number"],
 #checkParts {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1559,8 +1559,21 @@ legend {
   background: white;
   font-size: 16px;
 }
-#threshold input {
+#threshold input[type="number"] {
   width: 104px;
+}
+#threshold .packToggle {
+  gap: 8px;
+  cursor: pointer;
+  justify-content: flex-start;
+}
+#hidePacks {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--ink);
+  cursor: pointer;
 }
 #threshold p {
   flex: 1 1 350px;
@@ -1695,5 +1708,76 @@ legend {
   .score strong {
     display: block;
     margin: 0 0 2px;
+  }
+}
+
+#sources section {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.sourceRow,
+.importedSets > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sourceRow .control,
+.importedSets strong {
+  flex: none;
+}
+.importer .note,
+.importer details,
+.removeSource {
+  margin-top: 8px;
+}
+.importer summary,
+.removeSource {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+.importer summary:hover,
+.removeSource:hover {
+  text-decoration: underline;
+}
+.removeSource {
+  color: #a03e12;
+}
+.importedSets > div {
+  max-height: 180px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.importedSets > div > div {
+  padding: 7px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #eee;
+}
+#preview > h3:first-child {
+  margin-top: 0;
+}
+#preview .actions {
+  position: sticky;
+  bottom: -1px;
+  padding: 10px 0;
+  background: white;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+#cancelCSV {
+  flex: 0 0 28%;
+}
+@media (max-width: 440px) {
+  .sourceRow .control {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .sourceRow .control svg {
+    display: none;
+  }
+  .sourceRow h3 {
+    font-size: 16px;
   }
 }

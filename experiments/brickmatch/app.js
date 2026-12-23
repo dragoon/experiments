@@ -88,9 +88,8 @@ let selection = [],
   suggestions = [],
   active = -1;
 let collection;
-let owned,
-  scores,
-  importWarning = "";
+let owned, scores;
+const sourceWarnings = {};
 let manualSort = "featured";
 const search = $("#search"),
   modal = $("#modal"),
@@ -352,7 +351,8 @@ $("#help").onclick = () =>
   <h3>1. Find a part</h3><p>Look for a tiny number molded into the underside. Try <strong>3001</strong>, search for <strong>red brick 2x4</strong>, or browse by shape. A LEGO element number such as <strong>300121</strong> also selects the color. Paste several part numbers separated by commas or spaces to add them together.</p>
   <h3>2. Add what you have</h3><p>Each set must contain every part you add. Photos show example colors. Choose a color or increase the quantity to narrow the list. To require two different colors, select one color and add the part again.</p>
   <h3>3. Check the matches</h3><p>Open a set to see the matching pieces or view its inventory. Tap the heart to keep a set in <strong>My sets</strong>. Your list stays in this browser. Download a backup before clearing browser data or switching devices.</p>
-  <h3>Match my collection</h3><p>Import a CSV to rank sets using only part numbers you list. If you list two red bricks and a set needs three red and one blue of that number, you have 2 of 4. Other part numbers don’t affect the score. Set a minimum for matching pieces or use Filters for total set size. Enter 80 in <strong>Match above (%)</strong> to see only scores higher than 80%.</p>
+  <h3>Match my collection</h3><p>Import loose parts, owned sets or both. BrickMatch adds each set’s pieces to your loose parts. Choose <strong>Hide owned sets</strong> to find new builds while using the pieces you own.</p>
+  <p>Only part numbers in your collection count. If you have two red bricks and a set needs three red and one blue of that number, you have 2 of 4. Use Filters for total set size. Enter 80 in <strong>Match above (%)</strong> to see only scores higher than 80%.</p>
   <p class="note">Part search excludes printed pieces. Matches include spare parts and minifigure components in the Rebrickable catalog. Only sets with indexed inventories are shown.</p>`,
     "help",
   );
@@ -536,14 +536,18 @@ function setMode(personal) {
       (owned.total === 1 ? " piece" : " pieces")
     : icon("upload") + "Match my collection <span>CSV</span>";
   $("#totals").textContent = owned ? stockSummary(owned) : "";
+  const importWarning = Object.values(sourceWarnings).join(" ");
   $("#partsWarning").textContent = importWarning;
   $("#partsWarning").hidden = !importWarning;
+  $("#ownedToggle").hidden = !owned?.sets;
+  if (!owned?.sets) $("#hideOwned").checked = false;
   update();
 }
 $("#manualMode").onclick = () => setMode(false);
 $("#matchCSV").onclick = () => (owned ? setMode(true) : manageParts());
 $("#manage").onclick = manageParts;
-const thresholds = document.querySelectorAll("#threshold input");
+$("#hidePacks").onchange = $("#hideOwned").onchange = renderResults;
+const thresholds = document.querySelectorAll('#threshold input[type="number"]');
 function resetThresholds() {
   for (const input of thresholds) input.value = input.defaultValue;
 }
@@ -600,19 +604,38 @@ function showStock(stock) {
   showRows();
 }
 
+function setCount(sets) {
+  return format(sets.count) + (sets.count === 1 ? " set" : " sets");
+}
+
 function manageParts() {
+  const { loose, sets } = owned ?? {};
   openDialog(
     "My collection",
-    `<p>Choose a CSV with part numbers, Rebrickable color IDs or names, and quantities. Duplicate rows add up.</p>
-    <pre>Part,Color,Quantity
+    `<div id="sources">
+      <section>
+        <div class="sourceRow">
+          <div><h3>Loose parts</h3>${loose ? `<small>${format(loose.total)} pieces</small>` : ""}</div>
+          <button class="control" id="chooseCSV">${icon("upload")}${loose ? "Replace" : "Import"} parts CSV</button>
+          <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+        </div>
+        <p class="note">Use part numbers, Rebrickable colors and quantities.</p>
+        <details><summary>Example CSV</summary><pre>Part,Color,Quantity
 3001,Red,4
-3003,1,2</pre>
-    <div class="backupActions">
-      <button class="primary" id="chooseCSV">${icon("upload")}${owned ? "Replace CSV" : "Choose CSV"}</button>
-      <button class="control" id="removeCSV" ${owned ? "" : "hidden"}>Remove collection</button>
-      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+3003,1,2</pre></details>
+        ${loose ? '<button class="removeSource" id="removeCSV">Remove loose parts</button>' : ""}
+      </section>
+      <section>
+        <div class="sourceRow">
+          <div><h3>Owned sets</h3>${sets ? `<small>${setCount(sets)} · ${format(sets.total)} pieces</small>` : ""}</div>
+          <button class="control" id="chooseSets">${icon("upload")}${sets ? "Replace" : "Import"} sets CSV</button>
+          <input type="file" id="setsFile" accept=".csv,text/csv" multiple hidden>
+        </div>
+        <p class="note">In Rebrickable, choose <strong>Export Sets → Rebrickable CSV</strong>. If you have multiple lists, select their files together here.</p>
+        ${sets ? '<button class="removeSource" id="removeSets">Remove owned sets</button>' : ""}
+      </section>
+      <p class="note">Both lists stay in this browser. Keep your CSVs as backups.</p>
     </div>
-    <p class="note">Your parts stay in this browser. Keep your original CSV as a backup.</p>
     <p id="csvError" class="warning" role="alert" hidden></p>
     <div id="preview"></div>`,
     "importer",
@@ -622,70 +645,112 @@ function manageParts() {
     error.hidden = !message;
     error.textContent = message;
   }
-  warn(importWarning);
-  function preview(data, pending) {
+  warn($("#partsWarning").textContent);
+
+  function preview(data, source) {
+    const pending = !!source;
+    $("#sources").hidden = pending;
+    const importingSets = source === "sets";
+    const current = data[source];
+    const label = importingSets ? "owned sets" : "loose parts";
+    const warnings = [];
+    if (importingSets && current.unknown.length)
+      warnings.push(
+        `Skipped ${current.unknown.length} ${current.unknown.length === 1 ? "set" : "sets"} without a catalog inventory (${current.unknown.join(", ")}).`,
+      );
+    if (source === "loose" && current.skipped)
+      warnings.push(
+        `Skipped ${format(current.skipped)} ${current.skipped === 1 ? "row" : "rows"} with unknown parts or colors (${current.examples.join(", ")}).`,
+      );
+    if (pending && data.sets && data.loose)
+      warnings.push(
+        "To avoid double-counting, check that your loose parts CSV excludes pieces from these sets.",
+      );
     $("#preview").innerHTML = `
+      ${
+        pending
+          ? `<h3>${owned?.[source] ? "Replace" : "Import"} ${label}</h3>
+        <p>${importingSets ? setCount(current) + " · " : ""}${format(current.total)} pieces from this import.</p>`
+          : ""
+      }
+      ${
+        data.sets
+          ? `<details class="importedSets"><summary>Review ${setCount(data.sets)}</summary>
+        <div>${Array.from(
+          data.sets.copies,
+          ([set, qty]) =>
+            `<div><span>#${esc(set.id)} · ${esc(set.name)}</span><strong>× ${format(qty)}</strong></div>`,
+        ).join("")}</div></details>`
+          : ""
+      }
+      ${importingSets ? '<p class="note">Assumes complete sets, including spares and minifigure parts. Uses the first catalog inventory for each set.</p>' : ""}
+      ${warnings.map((message) => `<p class="warning">${esc(message)}</p>`).join("")}
       <h3>${stockSummary(data)}</h3>
-      ${data.skipped ? `<p class="warning">Skipped ${format(data.skipped)} ${data.skipped === 1 ? "row" : "rows"} with unknown parts or colors (${esc(data.examples.join(", "))}).</p>` : ""}
       <input id="checkParts" type="search" placeholder="Search by part number, name or color" aria-label="Search collection">
       <div id="stockRows"></div>
-      ${pending ? `<div class="actions"><button id="cancelCSV">Cancel</button><button class="primary" id="applyCSV">${owned ? "Replace collection" : "Find sets"} ${icon("arrow")}</button></div>` : ""}`;
+      ${pending ? `<div class="actions"><button id="cancelCSV">Cancel</button><button class="primary" id="applyCSV">${owned?.[source] ? "Replace " + label : "Find sets"} ${icon("arrow")}</button></div>` : ""}`;
     showStock(data.stock);
-    $("#removeCSV").hidden = pending;
     if (!pending) return;
+    body.scrollTop = 0;
     $("#cancelCSV").onclick = () => (owned ? manageParts() : modal.close());
     $("#applyCSV").onclick = () => {
       try {
-        saveParts(data.stock);
-        importWarning = "";
+        if (importingSets) saveOwnedSets(current.copies);
+        else saveParts(current.stock);
+        delete sourceWarnings[source];
       } catch {
-        importWarning =
-          "Couldn’t save these parts. This import is only available in this tab. Any previous file is unchanged.";
+        current.temporary = true;
+        sourceWarnings[source] =
+          `Couldn’t save ${label}. This import is available only in this tab. Any previous file is unchanged.`;
       }
       owned = data;
       modal.close();
       setMode(true);
     };
   }
-  if (owned) preview(owned, false);
-  $("#removeCSV").onclick = () => {
-    const temporary = !!importWarning;
-    const message = temporary
-      ? "Discard this temporary import? Any previous collection will stay saved."
-      : "Remove your imported parts from this browser? Your saved sets will stay.";
+  if (owned) preview(owned);
+
+  function remove(source, key, label) {
+    const message = owned[source].temporary
+      ? "Discard this temporary import? Any previous list will stay saved."
+      : `Remove ${label} from this browser? Your saved sets will stay.`;
     if (!confirm(message)) return;
     try {
-      if (!temporary) localStorage.removeItem(partsKey);
+      if (!owned[source].temporary) localStorage.removeItem(key);
     } catch {
-      warn("Couldn’t remove the saved collection. Check your browser storage settings.");
+      warn("Couldn’t remove this list. Check your browser storage settings.");
       return;
     }
-    owned = null;
-    importWarning = "";
-    resetThresholds();
+    delete sourceWarnings[source];
+    owned = source === "sets" ? combineParts(loose, null) : combineParts(null, sets);
+    if (!owned) resetThresholds();
     modal.close();
-    setMode(false);
-  };
+    setMode(!!owned);
+  }
+  if (loose) $("#removeCSV").onclick = () => remove("loose", partsKey, "loose parts");
+  if (sets) $("#removeSets").onclick = () => remove("sets", ownedSetsKey, "owned sets");
+
   $("#chooseCSV").onclick = () => $("#csvFile").click();
-  $("#csvFile").onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  $("#chooseSets").onclick = () => $("#setsFile").click();
+  $("#csvFile").onchange = $("#setsFile").onchange = async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const importingSets = e.target.id === "setsFile";
     e.target.value = "";
-    const choose = $("#chooseCSV");
-    choose.disabled = true;
-    $("#preview").replaceChildren();
-    $("#removeCSV").hidden = true;
+    const buttons = body.querySelectorAll("#sources button");
+    buttons.forEach((button) => (button.disabled = true));
     warn("");
     try {
-      if (file.size > 10 * 1024 * 1024) throw Error("Choose a CSV smaller than 10 MB.");
-      const text = await file.text();
-      if (error.isConnected && modal.open) preview(parseParts(text, db), true);
-    } catch (err) {
+      if (files.reduce((n, f) => n + f.size, 0) > 10 * 1024 * 1024)
+        throw Error("Choose up to 10 MB of CSV files.");
+      const texts = await Promise.all(files.map((file) => file.text()));
       if (!error.isConnected || !modal.open) return;
-      if (owned) preview(owned, false);
-      warn(err.message);
+      if (importingSets) preview(combineParts(loose, parseOwnedSets(texts, db)), "sets");
+      else preview(combineParts(parseParts(texts[0], db), sets), "loose");
+    } catch (err) {
+      if (error.isConnected && modal.open) warn(err.message);
     } finally {
-      choose.disabled = false;
+      buttons.forEach((button) => (button.disabled = false));
     }
   };
 }
@@ -865,6 +930,16 @@ function renderResults() {
       (!min || s.pieces >= +min) &&
       (!max || s.pieces <= +max),
   );
+  // Keep every match available in My sets, even when hidden from suggestions.
+  const before = results.length;
+  if (scores && $("#hidePacks").checked) results = results.filter((set) => !set.partsPack);
+  const hiddenPacks = before - results.length;
+  const beforeOwned = results.length;
+  if (scores && owned.sets && $("#hideOwned").checked)
+    results = results.filter((set) => !owned.sets.copies.has(set));
+  const hiddenOwned = beforeOwned - results.length;
+  $("#packCount").hidden = !hiddenPacks;
+  $("#packCount").textContent = format(hiddenPacks);
   const order = {
     best: (a, b) => scores.compare(matches.get(a.index), matches.get(b.index)),
     featured: (a, b) => (featured.get(a.id) ?? Infinity) - (featured.get(b.id) ?? Infinity),
@@ -897,6 +972,18 @@ function renderResults() {
   shown = 0;
   showMore();
   if (!results.length) {
+    if (hiddenOwned) {
+      $("#sets").innerHTML = `<div class="empty"><h3>You already own all matching sets</h3>
+        <button class="control" id="undo">Show owned sets</button></div>`;
+      $("#undo").onclick = () => $("#hideOwned").click();
+      return;
+    }
+    if (hiddenPacks) {
+      $("#sets").innerHTML = `<div class="empty"><h3>Only parts packs and brick boxes match</h3>
+        <button class="control" id="undo">Show hidden matches</button></div>`;
+      $("#undo").onclick = () => $("#hidePacks").click();
+      return;
+    }
     if (scores && !count) {
       const lower = +$("#minimum").value > 1 || +$("#abovePercent").value > 0;
       $("#sets").innerHTML = `<div class="empty"><h3>No matching sets</h3>
@@ -954,11 +1041,20 @@ async function init() {
     collection = new SetCollection(db.sets);
     updateCollection();
     $("#date").textContent = " · " + data.date;
+    let loose, sets;
     try {
       const stored = localStorage.getItem(partsKey);
-      if (stored) owned = parseParts(stored, db);
+      if (stored) loose = parseParts(stored, db);
     } catch {
-      importWarning = "Couldn’t read saved parts. You can still import a CSV for this tab.";
+      sourceWarnings.loose = "Couldn’t read saved loose parts.";
+    }
+    try {
+      const stored = localStorage.getItem(ownedSetsKey);
+      if (stored) sets = parseOwnedSets([stored], db);
+      owned = combineParts(loose, sets);
+    } catch {
+      sourceWarnings.sets = "Couldn’t read owned sets.";
+      owned = combineParts(loose, null);
     }
     setMode(!!owned);
     for (const id of ["search", "filter", "sort", "browse", "saved", "matchCSV"])

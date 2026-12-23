@@ -37,7 +37,7 @@ function* csvRows(text) {
   if (quoted) throw Error("Missing closing quote in your CSV.");
 }
 
-function parseParts(text, db) {
+function csvColumns(text, aliases) {
   const rows = csvRows(text);
   const first = rows.next().value;
   if (!first) throw Error("The CSV is empty.");
@@ -47,11 +47,18 @@ function parseParts(text, db) {
       .replace(/[^a-z0-9]/g, "")
       .replace("colour", "color"),
   );
-  const columns = [
+  const columns = aliases.map((names) => names.map((name) => headers.indexOf(name)).find((i) => i >= 0));
+  return { first, rows, columns };
+}
+
+const quantityHeaders = ["quantity", "qty", "count"];
+
+function parseParts(text, db) {
+  const { first, rows, columns } = csvColumns(text, [
     ["partnum", "partnumber", "partid", "partno", "part"],
     ["colorid", "color", "colorname"],
-    ["quantity", "qty", "count"],
-  ].map((names) => names.map((name) => headers.indexOf(name)).find((i) => i >= 0));
+    quantityHeaders,
+  ]);
   const hasHeader = columns.some((i) => i !== undefined);
   if ((hasHeader && columns.includes(undefined)) || (!hasHeader && first.length !== 3))
     throw Error("Use three columns named Part, Color and Quantity.");
@@ -97,10 +104,80 @@ function parseParts(text, db) {
 // Part IDs in the catalog are alphanumeric with optional dots, dashes and
 // underscores. Store a compact, canonical CSV, independent of saved sets.
 const partsKey = "brickmatch-parts";
+const ownedSetsKey = "brickmatch-owned-sets";
 function saveParts(stock, storage = window.localStorage) {
   const rows = ["Part,Color,Quantity"];
   for (const [part, counts] of stock) {
     for (const [color, qty] of counts) rows.push(`${part.id},${color},${qty}`);
   }
   storage.setItem(partsKey, rows.join("\n"));
+}
+
+// Treat the selected files as one snapshot. Each import replaces just the
+// owned-set list, so repeating an export can't add the same stock twice.
+function parseOwnedSets(files, db) {
+  const catalog = new Map(db.sets.map((set) => [set.id.toLowerCase(), set]));
+  const copies = new Map();
+  const unknown = new Set();
+  let count = 0;
+  for (const text of files) {
+    const { first, rows, columns } = csvColumns(text, [
+      ["setnum", "setnumber", "setno", "setid", "set", "number"],
+      [...quantityHeaders, "owned", "quantityowned"],
+    ]);
+    let [idColumn, qtyColumn] = columns;
+    const headerless = idColumn === undefined;
+    if (headerless) {
+      if (qtyColumn !== undefined || first.length > 2)
+        throw Error("Choose a set list with Set Number and Quantity columns.");
+      idColumn = 0;
+      if (first.length === 2) qtyColumn = 1;
+    }
+    function add(row, line) {
+      const id = row[idColumn]?.replace(/^#/, "").toLowerCase();
+      const quantity = qtyColumn === undefined ? "1" : row[qtyColumn];
+      if (
+        row.length !== first.length ||
+        !id ||
+        !/^\d+$/.test(quantity) ||
+        !Number.isSafeInteger(+quantity)
+      )
+        throw Error(`Check the set number and whole, non-negative quantity in row ${line}.`);
+      if (!+quantity) return;
+      const set = catalog.get(id) ?? (/^\d+$/.test(id) ? catalog.get(id + "-1") : undefined);
+      if (!set) {
+        unknown.add(row[idColumn]);
+        return;
+      }
+      copies.set(set, (copies.get(set) ?? 0) + Number(quantity));
+      count += Number(quantity);
+    }
+    let line = 1;
+    if (headerless) add(first, line);
+    for (const row of rows) add(row, ++line);
+  }
+  if (!copies.size) throw Error("No sets found. Check your set numbers and quantities.");
+  return { copies, count, unknown: [...unknown], ...db.expandSets(copies) };
+}
+
+function saveOwnedSets(copies, storage = window.localStorage) {
+  const rows = ["Set,Quantity"];
+  for (const [set, qty] of copies) rows.push(`${set.id},${qty}`);
+  storage.setItem(ownedSetsKey, rows.join("\n"));
+}
+
+function combineParts(loose, sets) {
+  if (!loose && !sets) return null;
+  const total = (loose?.total ?? 0) + (sets?.total ?? 0);
+  if (!Number.isSafeInteger(total)) throw Error("The combined quantities are too large.");
+  if (!loose || !sets) return { loose, sets, total, stock: (loose ?? sets).stock };
+
+  // Leave both sources untouched so previewing or cancelling is reversible.
+  const stock = new Map(loose.stock);
+  for (const [part, colors] of sets.stock) {
+    const counts = new Map(stock.get(part));
+    for (const [color, qty] of colors) counts.set(color, (counts.get(color) ?? 0) + qty);
+    stock.set(part, counts);
+  }
+  return { loose, sets, total, stock };
 }

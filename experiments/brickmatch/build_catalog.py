@@ -3,6 +3,7 @@ import base64
 import csv
 import gzip
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -36,17 +37,44 @@ def encode(number):
 themes = {key: (name, parent) for key, name, parent in rows("themes")}
 
 
-def root_theme(key):
-    while themes[key][1]:
-        key = themes[key][1]
-    return themes[key][0]
+def theme_path(key):
+    path = []
+    while key:
+        name, key = themes[key]
+        path.append(name)
+    return path
+
+
+def is_parts_pack(name, path):
+    # Some Technic refills sit under Educational and Dacta > Service Packs.
+    if any(t in {"Bulk Bricks", "Service Packs", "Supplemental", "Database Sets"} for t in path):
+        return True
+    if re.search(r"\b(?:(?:box|bucket|bag|tub) of (?:standard |basic )?|\d+ )bricks\b", name, re.I):
+        return True
+    # Restrict generic packaging words to building assortments. Keep models
+    # such as Bucket Wheel Excavator, Buildable Brick Box and Police Brick Box.
+    family = path[-1]
+    if family == "Classic" and re.search(r"\b(?:box|suitcase|supplement)\b", name, re.I):
+        return True
+    if family not in {"Classic", "Creator", "Duplo", "Educational and Dacta", "Freestyle",
+                      "Make & Create", "Quatro", "System", "Universal Building Set"}:
+        return False
+    return bool(re.search(
+        r"\b(?:bricks|baseplates?|building plates?|base plates?|assorted plates|bucket|tub|"
+        r"brick (?:box|pack|set)|(?:basic|creative|freestyle|universal) (?:building )?set|"
+        r"(?:creative|creativity|creator|freestyle|basic|bulk) box|bulk set)\b", name, re.I
+    ))
 
 
 sets = {}
+parts_packs = set()
 for num, name, year, theme, pieces, url in rows("sets"):
-    family = root_theme(theme)
+    path = theme_path(theme)
+    family = path[-1]
     if family not in ("Gear", "Books"):
         sets[num] = [num, name, int(year), family, int(pieces), url.removeprefix("https://cdn.rebrickable.com/media/sets/")]
+        if is_parts_pack(name, path):
+            parts_packs.add(num)
 
 versions = defaultdict(list)
 for inv, version, num in rows("inventories"):
@@ -124,7 +152,8 @@ for part, colors in sorted(postings.items(), key=lambda pair: -sum(map(len, pair
 stamp = datetime.fromtimestamp((source / "sets.csv.gz").stat().st_mtime, timezone.utc)
 data = dict(date=stamp.date().isoformat(), parts=parts, sets=catalog, elements=elements, mapping=mapping,
             colors={i: [name, rgb] for i, name, rgb, *_ in rows("colors")},
-            categories=dict(rows("part_categories")))
+            categories=dict(rows("part_categories")),
+            partsPacks=[i for i, entry in enumerate(catalog) if entry[0] in parts_packs])
 write("catalog", json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode())
 write("inventories", stream)
 print(stamp.date(), len(catalog), "sets,", len(mapping), "versions,", len(parts), "parts,", len(elements), "elements")

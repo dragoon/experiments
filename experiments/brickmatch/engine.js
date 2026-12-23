@@ -77,6 +77,7 @@ class BrickIndex {
       return part;
     });
     if (offset !== bytes.length) throw Error("Mismatched catalog and inventory files");
+    const partsPacks = new Set(data.partsPacks);
     this.sets = data.sets.map(([id, name, year, theme, pieces, image], index) => ({
       id,
       name,
@@ -85,6 +86,7 @@ class BrickIndex {
       pieces,
       image,
       index,
+      partsPack: partsPacks.has(index),
     }));
   }
 
@@ -197,6 +199,31 @@ class BrickIndex {
       if (ok && !versions.has(mapping[i])) versions.set(mapping[i], i);
     });
     return versions;
+  }
+
+  // Expand all owned sets in a single pass through the part index. The
+  // catalog stores inventory versions in ascending order for each set.
+  expandSets(copies) {
+    const weights = new Float64Array(this.data.mapping.length);
+    this.data.mapping.forEach((index, version, mapping) => {
+      if (mapping[version - 1] !== index) weights[version] = copies.get(this.sets[index]) ?? 0;
+    });
+    const stock = new Map();
+    let total = 0;
+    for (const part of this.parts) {
+      for (const variant of part.colors) {
+        let count = 0;
+        this.each(variant, (i, qty) => {
+          count += weights[i] * qty;
+        });
+        if (!count) continue;
+        total += count;
+        if (!Number.isSafeInteger(total)) throw Error("The set quantities are too large.");
+        if (!stock.has(part)) stock.set(part, new Map());
+        stock.get(part).set(variant.color, count);
+      }
+    }
+    return { stock, total };
   }
 
   // A collection limits which part numbers we check. For those numbers,

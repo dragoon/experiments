@@ -6,13 +6,21 @@ The app indexes [Rebrickable's public CSV exports](https://rebrickable.com/downl
 
 ## Match my collection
 
-Choose **Match my collection** under the search box. Import a [sample CSV](example.csv) or your own file up to 10 MB. Use Rebrickable part numbers and color names or IDs. Headers such as `Part,Color,Quantity`, `part_num,color_id,quantity` and `Part Number,Color,Count` work. Without headers, put the three columns in that order. Commas, semicolons and tabs are supported.
+Choose **Match my collection** under the search box, or **Manage CSV** if you already have a collection. Import loose parts, owned sets or both. Each import accepts up to 10 MB. Commas, semicolons and tabs are supported.
+
+**Owned sets** — On Rebrickable, open your set list and choose **Export Sets → Rebrickable CSV**. In BrickMatch, choose **Import sets CSV** and select all your set list files together. Review the recognized sets and any skipped numbers before saving. Reimporting replaces the owned set list and keeps your loose parts. **Hide owned sets** removes those sets from suggestions while keeping their pieces available.
+
+Use full set numbers such as `5899-1` in a `Set,Quantity` or `set_num,quantity` CSV. A bare number defaults to the `-1` edition. Quantities default to one when the column is absent. Duplicate rows and copies across files add up. BrickMatch assumes complete sets, including spares and minifigure components, and uses the first indexed inventory for each set. It ignores extra columns and cannot account for missing pieces. The browser stores set numbers and counts under `brickmatch-owned-sets`. Favorites in **My sets** are separate.
+
+**Loose parts** — Import a [sample CSV](example.csv) or your own file. Exclude pieces already covered by your owned sets to avoid double-counting. Use Rebrickable part numbers and color names or IDs. Headers such as `Part,Color,Quantity`, `part_num,color_id,quantity` and `Part Number,Color,Count` work. Without headers, put the three columns in that order.
 
 Review the preview before saving. Rows for the same part and color add up. Zero quantities are ignored. The preview reports unknown part numbers and colors that will be skipped. **Manage CSV** lets you search, replace or remove your collection. Only recognized part numbers, color IDs and quantities are saved in this browser under `brickmatch-parts`. Keep the original CSV before moving browsers or clearing site data.
 
 Only part numbers in your collection contribute to the score. If you own two red 3001 bricks and the set needs three red and one blue 3001, you match 2 of 4 (50%). All other part numbers are ignored unless you list them too. A 100% score covers the listed numbers and can still leave other pieces to find. Open a set to see shortages by color and the number of ignored pieces.
 
 **Minimum matched pieces** counts physical pieces you can supply in the required colors. **Match above (%)** filters on the unrounded score. Enter `80` to exclude scores of 80% or less, or `0` to show all positive matches. **Filters → Set size** uses the catalog piece count. Each set appears once, using its highest-scoring inventory that meets both thresholds. Ties favor more matched pieces. **Find sets by part** returns to your manual search.
+
+**Hide parts packs and brick boxes** is on by default for collection matches. The badge counts matches hidden after your other filters. Uncheck it to include them again. The catalog builder checks the full theme hierarchy for Bulk Bricks, Service Packs, Supplemental and Database Sets, then uses names to identify common brick assortments. This is a best-effort classification. Manual search and My sets always include these entries.
 
 ## My sets
 

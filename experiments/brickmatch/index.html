@@ -115,7 +115,15 @@
         <label>Match above (%)
           <input id="abovePercent" type="number" inputmode="decimal" min="0" max="100" step="any" value="0" />
         </label>
-        <p>Only part numbers in your CSV count. Even a 100% match can leave other pieces to find.</p>
+        <label class="packToggle">
+          <input id="hidePacks" type="checkbox" checked />
+          Hide parts packs and brick boxes <b id="packCount" hidden></b>
+        </label>
+        <label id="ownedToggle" class="packToggle" hidden>
+          <input id="hideOwned" type="checkbox" />
+          Hide owned sets
+        </label>
+        <p>Only part numbers in your collection count. Even a 100% match can leave other pieces to find.</p>
       </section>
       <section class="tray">
         <div class="bar">
