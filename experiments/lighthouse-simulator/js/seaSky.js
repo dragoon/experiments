@@ -82,13 +82,28 @@ export function createSky(uniforms) {
   return sky;
 }
 
-// Use the same wave phases for displacement and the continuous surface slope.
+// Each group returns height and its x/z gradient so reflections follow the crests.
 const waves = `
-  const vec4 waveX = vec4(.61, 1.29, 1.31, 0.);
-  const vec4 waveZ = vec4(.83, -.71, 2.77, .56);
-  const vec4 amplitude = vec4(.57, .26, .17, .22);
-  vec4 wavePhase(vec2 p) {
-    return p.x * waveX + p.y * waveZ - time * vec4(1.38, 1.85, 2.63, .91);
+  uniform float storm;
+  vec3 waveGroup(vec4 phase, vec4 amplitude, vec4 kx, vec4 kz) {
+    vec4 slope = amplitude * cos(phase);
+    return vec3(dot(amplitude, sin(phase)), dot(slope, kx), dot(slope, kz));
+  }
+  vec3 waveField(vec2 p) {
+    const vec4 kx = vec4(.61, 1.29, 1.31, 0.);
+    const vec4 kz = vec4(.83, -.71, 2.77, .56);
+    vec4 phase = p.x * kx + p.y * kz - time * vec4(1.38, 1.85, 2.63, .91);
+    vec3 field = waveGroup(phase, vec4(.57 - .18*storm, .26, .17, .22), kx, kz);
+    if (storm > .001) {
+      // A nearby frequency builds sets of larger waves. Crossing swells and
+      // shorter chop break up the long, evenly spaced fronts between sets.
+      const vec4 sx = vec4(.32, -.49, 1.86, -.93);
+      const vec4 sz = vec4(.74, .93, .42, 2.39);
+      vec4 crossPhase = p.x * sx + p.y * sz - time * vec4(1.17, 1.51, 2.14, 2.47)
+                      + vec4(1.7, 4.2, .6, 2.9);
+      field += storm * waveGroup(crossPhase, vec4(.34, .23, .15, .1), sx, sz);
+    }
+    return field;
   }
 `;
 
@@ -101,7 +116,7 @@ export function createOcean(uniforms, shore) {
       ${waves}
       void main() {
         vec2 p = position.xy;
-        float wave = dot(amplitude, sin(wavePhase(p)));
+        float wave = waveField(p).x;
         float height = swell * (wave + .21*wave*wave);
         world = vec3(p.x, height, p.y);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
@@ -116,11 +131,10 @@ export function createOcean(uniforms, shore) {
         vec3 eye = cameraPosition-world;
         float dist = length(eye);
         vec3 V = eye/dist;
-        vec4 phase = wavePhase(p);
-        float wave = dot(amplitude, sin(phase));
-        // Compute the height gradient directly so reflections cross mesh edges smoothly.
-        vec4 slope = swell * (1. + .42 * wave) * amplitude * cos(phase);
-        vec3 N = normalize(vec3(-dot(slope, waveX), 1., -dot(slope, waveZ)));
+        vec3 field = waveField(p);
+        float wave = field.x;
+        vec2 slope = swell * (1. + .42 * wave) * field.yz;
+        vec3 N = normalize(vec3(-slope.x, 1., -slope.y));
         float ripples = noise(p * vec2(2.7,6.1) - time*.7);
         float chop = noise(p * vec2(.92,2.12) - time*.43);
         vec3 reflected = reflect(-V, N);
