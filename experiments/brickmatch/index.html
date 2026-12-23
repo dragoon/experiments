@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="engine.js" defer></script>
     <script src="collection.js" defer></script>
+    <script src="parts.js" defer></script>
     <script src="app.js" defer></script>
     <script src="catalog.js" defer></script>
     <script src="inventories.js" defer></script>
@@ -60,34 +61,58 @@
           <img src="assets/green.png" class="green" alt="" />
           <img src="assets/white.png" class="white" alt="" />
         </div>
-        <h1>Find your LEGO<sup>®</sup> set</h1>
-        <p>Add parts to narrow down the official sets they belong to.</p>
-        <div id="finder">
-          <div class="searchbox">
-            <i data-icon="search"></i>
-            <input
-              id="search"
-              aria-label="Find a part"
-              type="text"
-              role="combobox"
-              aria-haspopup="grid"
-              aria-expanded="false"
-              aria-controls="options"
-              aria-autocomplete="list"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              placeholder="Search by part number or name"
-              disabled
-            />
-            <kbd>/</kbd>
-            <button id="erase" aria-label="Clear search" hidden><i data-icon="x"></i></button>
+        <div id="manual">
+          <h1>Find your LEGO<sup>®</sup> set</h1>
+          <p>Add parts to narrow down the official sets they belong to.</p>
+          <div id="finder">
+            <div class="searchbox">
+              <i data-icon="search"></i>
+              <input
+                id="search"
+                aria-label="Find a part"
+                type="text"
+                role="combobox"
+                aria-haspopup="grid"
+                aria-expanded="false"
+                aria-controls="options"
+                aria-autocomplete="list"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Search by part number or name"
+                disabled
+              />
+              <kbd>/</kbd>
+              <button id="erase" aria-label="Clear search" hidden><i data-icon="x"></i></button>
+            </div>
+            <div id="suggestions" hidden>
+              <div id="options" role="grid" aria-label="Part suggestions"></div>
+              <button class="browse" id="moreParts">Browse all parts <i data-icon="arrow"></i></button>
+            </div>
           </div>
-          <div id="suggestions" hidden>
-            <div id="options" role="grid" aria-label="Part suggestions"></div>
-            <button class="browse" id="moreParts">Browse all parts <i data-icon="arrow"></i></button>
-          </div>
+          <button id="matchCSV" class="bannerAction" disabled>
+            <i data-icon="upload"></i>Match my collection <span>CSV</span>
+          </button>
         </div>
+        <div id="personal" hidden>
+          <h1>My collection</h1>
+          <p>Match pieces by part number, color and quantity.</p>
+          <div class="summary">
+            <strong id="totals"></strong>
+            <button class="control" id="manage">Manage CSV</button>
+          </div>
+          <button id="manualMode" class="bannerAction">
+            <i data-icon="arrow"></i>Find sets by part
+          </button>
+        </div>
+      </section>
+      <p class="warning" id="partsWarning" role="status" hidden></p>
+      <section id="threshold" hidden>
+        <label
+          >Minimum matched pieces
+          <input id="minimum" type="number" inputmode="numeric" min="1" value="1" />
+        </label>
+        <p>Only part numbers in your CSV count. Even a 100% match can leave other pieces to find.</p>
       </section>
       <section class="tray">
         <div class="bar">
@@ -109,6 +134,7 @@
               ><i data-icon="sort"></i>
               <select id="sort" aria-label="Sort sets" disabled>
                 <option value="featured">Featured</option>
+                <option value="best" hidden>Best match</option>
                 <option value="new">Newest first</option>
                 <option value="old">Oldest first</option>
                 <option value="small">Fewest pieces</option>

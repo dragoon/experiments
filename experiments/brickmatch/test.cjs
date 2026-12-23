@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 
 const context = vm.createContext({ window: {}, atob, Blob, Response, DecompressionStream });
-for (const file of ["engine.js", "collection.js", "catalog.js", "inventories.js"]) {
+for (const file of ["engine.js", "collection.js", "parts.js", "catalog.js", "inventories.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, file), "utf8"), context);
 }
 const catalog = vm.runInContext(
@@ -160,4 +160,94 @@ test("storage errors keep a downloadable in-memory copy and preserve unreadable 
     assert.deepEqual(JSON.parse(collection.backup()).sets, sets);
   }
   assert.equal(writes, 0);
+});
+
+test("CSV imports combine quantities, recognize names and IDs, and only persist canonical rows", async () => {
+  const db = await catalog;
+  const data = context.parseParts(
+    '\uFEFFPart Number;Colour;Count;Notes\r\n3001;Red;3;"a; b"\r\n' +
+      '3001;4;2;"two\n""lines"""\r\n3062B;0;1;\r\n3003;Blue;0;\n' +
+      "unknown;Red;1;\n3003;UnknownColor;2;\n",
+    db,
+  );
+  assert.equal(data.total, 6);
+  assert.equal(data.skipped, 2);
+  assert.equal(data.stock.size, 2);
+  assert.equal(data.stock.get(db.byId.get("3001")).get(4), 5);
+  assert.equal(data.stock.get(db.byId.get("3062b")).get(0), 1);
+  const store = new Map([["brickmatch-saved", '["5899-1"]']]);
+  context.saveParts(data.stock, { setItem: (k, v) => store.set(k, v) });
+  assert.equal(store.get("brickmatch-saved"), '["5899-1"]');
+  assert.equal(store.get("brickmatch-parts"), "Part,Color,Quantity\n3001,4,5\n3062b,0,1");
+  assert.deepEqual(context.parseParts(store.get("brickmatch-parts"), db).stock, data.stock);
+  assert.throws(
+    () =>
+      context.saveParts(data.stock, {
+        setItem() {
+          throw Error("quota");
+        },
+      }),
+    /quota/,
+  );
+});
+
+test("Rebrickable headers, headerless rows, and invalid collections", async () => {
+  const db = await catalog;
+  const csv = "quantity,part_num,color_id,is_spare\n3,3001,4,False\n2,3001,1,False";
+  const expected = context.parseParts("3001\tRed\t3\n3001\tBlue\t2", db);
+  assert.deepEqual(context.parseParts(csv, db), expected);
+  for (const input of [
+    "",
+    "Part,Color,Quantity",
+    "Part,Quantity\n3001,1",
+    "3001,red,0",
+    "3001,4,-1",
+    "3001,red,1.5",
+    "3001,red,",
+    "3001,,1",
+    '3001,"Red,5',
+    "unknown,red,5",
+    "3001,notacolor,1",
+    "3001,4,1\n3001,red",
+  ]) {
+    assert.throws(() => context.parseParts(input, db), input);
+  }
+});
+
+test("collection scores ignore absent IDs, count all colors of listed IDs and choose one eligible inventory", () => {
+  // Set A has either 1 red or 4 red and 1 blue. B needs 2 red.
+  // C needs blue only, D only unlisted parts. E requires 3 red and 1 blue.
+  const db = vm.runInContext(
+    `new BrickIndex({
+      parts: [
+        ["x","Brick",11,[[4,"",8],[1,"",6]],[]],
+        ["y","Plate",11,[[1,"",6]],[]]
+      ],
+      sets:[], mapping:[0,0,1,2,3,4], colors:{4:["Red"],1:["Blue"]}
+    }, [0,1,1,4,1,2,3,3, 1,1,2,1,2,1, 0,70,2,12,2,7])`,
+    context,
+  );
+  const scores = db.compare(context.parseParts("x,red,2", db).stock);
+  assert.deepEqual([...scores.have], [1, 2, 2, 0, 0, 2]);
+  assert.deepEqual([...scores.needed], [1, 5, 2, 1, 0, 4]);
+  assert.deepEqual([...scores.best().values()].sort(scores.compare), [2, 0, 5]);
+  assert.deepEqual([...scores.best(2).values()].sort(scores.compare), [2, 5, 1]);
+  assert.equal(scores.best(3).size, 0);
+});
+
+test("collection totals match an independent count from the expanded set inventory", async () => {
+  const db = await catalog;
+  const { stock } = context.parseParts(fs.readFileSync(path.join(__dirname, "example.csv"), "utf8"), db);
+  const scores = db.compare(stock);
+  const version = scores.best().get(db.sets.find((s) => s.id === "8156-1").index);
+  const rows = db.inventory(version).filter((row) => stock.has(row.part));
+  assert.ok(rows.some((row) => !stock.get(row.part).has(row.color)));
+  assert.equal(
+    scores.needed[version],
+    rows.reduce((sum, row) => sum + row.qty, 0),
+  );
+  assert.equal(
+    scores.have[version],
+    rows.reduce((sum, row) => sum + Math.min(row.qty, stock.get(row.part).get(row.color) || 0), 0),
+  );
 });

@@ -199,6 +199,36 @@ class BrickIndex {
     return versions;
   }
 
+  // A collection limits which part numbers we check. For those numbers,
+  // every required color counts, even if the collection only has other colors.
+  compare(stock) {
+    const { mapping } = this.data;
+    const have = new Uint32Array(mapping.length);
+    const needed = new Uint32Array(mapping.length);
+    for (const [part, counts] of stock) {
+      for (const variant of part.colors) {
+        const available = counts.get(variant.color) ?? 0;
+        this.each(variant, (i, qty) => {
+          needed[i] += qty;
+          have[i] += Math.min(qty, available);
+        });
+      }
+    }
+
+    // Break equal scores by the number of physical pieces matched.
+    const compare = (a, b) => have[b] * needed[a] - have[a] * needed[b] || have[b] - have[a];
+    function best(minimum = 1) {
+      const versions = new Map();
+      mapping.forEach((set, i) => {
+        if (!have[i] || have[i] < minimum) return;
+        const previous = versions.get(set);
+        if (previous === undefined || compare(i, previous) < 0) versions.set(set, i);
+      });
+      return versions;
+    }
+    return { have, needed, compare, best };
+  }
+
   contents(part, version) {
     const matches = [];
     for (const variant of part.colors) {

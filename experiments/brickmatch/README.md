@@ -2,7 +2,17 @@
 
 Open `index.html` in a current browser. The catalog and matching engine run locally, including from a file URL. Rebrickable photos and LEGO building instructions need a connection. No API key or server is required.
 
-The app indexes [Rebrickable's public CSV exports](https://rebrickable.com/downloads/). It excludes books, gear and sets without an indexed parts inventory. A match requires one inventory version to contain all requested parts and quantities. Counts include spares and the components of listed minifigures. The piece count on a set card is the catalog total and can differ from the sum of the expanded inventory. The initial featured order is curated. All sorting and filtering operate on the full matching set list.
+The app indexes [Rebrickable's public CSV exports](https://rebrickable.com/downloads/). It excludes books, gear and sets without an indexed parts inventory. In manual search, one inventory version must contain all requested parts and quantities. Counts include spares and the components of listed minifigures. The piece count on a set card is the catalog total and can differ from the sum of the expanded inventory. The initial featured order is curated. All sorting and filtering operate on the full matching set list.
+
+## Match my collection
+
+Choose **Match my collection** under the search box. Import a [sample CSV](example.csv) or your own file up to 10 MB. Use Rebrickable part numbers and color names or IDs. Headers such as `Part,Color,Quantity`, `part_num,color_id,quantity` and `Part Number,Color,Count` work. Without headers, put the three columns in that order. Commas, semicolons and tabs are supported.
+
+Review the preview before saving. Rows for the same part and color add up. Zero quantities are ignored. The preview reports unknown part numbers and colors that will be skipped. **Manage CSV** lets you search, replace or remove your collection. Only recognized part numbers, color IDs and quantities are saved in this browser under `brickmatch-parts`. Keep the original CSV before moving browsers or clearing site data.
+
+Only part numbers in your collection contribute to the score. If you own two red 3001 bricks and the set needs three red and one blue 3001, you match 2 of 4 (50%). All other part numbers are ignored unless you list them too. A 100% score covers the listed numbers and can still leave other pieces to find. Open a set to see shortages by color and the number of ignored pieces.
+
+**Minimum matched pieces** counts physical pieces you can supply in the required colors. **Filters → Set size** uses the catalog piece count. Each set appears once, using its highest-scoring inventory that meets the minimum. Ties favor more matched pieces. **Find sets by part** returns to your manual search.
 
 ## My sets
 

@@ -88,6 +88,10 @@ let selection = [],
   suggestions = [],
   active = -1;
 let collection;
+let owned,
+  scores,
+  importWarning = "";
+let manualSort = "featured";
 const search = $("#search"),
   modal = $("#modal"),
   body = $("#body");
@@ -200,11 +204,16 @@ function renderTray() {
         .join("") + `<button class="addNext">${icon("plus")} Add another part</button>`;
 }
 function update() {
-  matches = db.match(selection);
-  renderTray();
+  if (scores) {
+    matches = scores.best(Number($("#minimum").value) || 1);
+  } else {
+    matches = db.match(selection);
+    renderTray();
+  }
   renderResults();
 }
 function add(row, keepFocus = false) {
+  if (scores) setMode(false);
   for (const { part, color } of row.batch || [row]) {
     const found = selection.find((item) => item.part === part && item.color === color);
     if (found) found.qty = Math.min(9999, found.qty + 1);
@@ -297,7 +306,7 @@ document.addEventListener("focusin", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (modal.open) return;
-  if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.target.matches("input,select")) {
+  if (!scores && e.key === "/" && !e.metaKey && !e.ctrlKey && !e.target.matches("input,select")) {
     e.preventDefault();
     search.focus();
     search.select();
@@ -343,6 +352,7 @@ $("#help").onclick = () =>
   <h3>1. Find a part</h3><p>Look for a tiny number molded into the underside. Try <strong>3001</strong>, search for <strong>red brick 2x4</strong>, or browse by shape. A LEGO element number such as <strong>300121</strong> also selects the color. Paste several part numbers separated by commas or spaces to add them together.</p>
   <h3>2. Add what you have</h3><p>Each set must contain every part you add. Photos show example colors. Choose a color or increase the quantity to narrow the list. To require two different colors, select one color and add the part again.</p>
   <h3>3. Check the matches</h3><p>Open a set to see the matching pieces or view its inventory. Tap the heart to keep a set in <strong>My sets</strong>. Your list stays in this browser. Download a backup before clearing browser data or switching devices.</p>
+  <h3>Match my collection</h3><p>Import a CSV to rank sets using only part numbers you list. If you list two red bricks and a set needs three red and one blue of that number, you have 2 of 4. Other part numbers don’t affect the score. Set a minimum for matching pieces or use Filters for total set size.</p>
   <p class="note">Part search excludes printed pieces. Matches include spare parts and minifigure components in the Rebrickable catalog. Only sets with indexed inventories are shown.</p>`,
     "help",
   );
@@ -400,6 +410,7 @@ function card(set) {
         <span class="meta"><span>${esc(number(set))}</span><span>${esc(set.theme.replace("LEGO Ideas and CUUSOO", "Ideas"))}</span></span>
         <strong>${esc(set.name)}</strong>
         <small>${set.year} <span>·</span> ${pieceCount(set)}</small>
+        ${scores && matches.has(set.index) ? scoreLabel(matches.get(set.index)) : ""}
       </span>
     </button>${saveButton(set)}
   </article>`;
@@ -500,9 +511,218 @@ function showSaved(query = "", scroll = 0) {
 }
 $("#saved").onclick = () => showSaved();
 
+function stockSummary({ total, stock }) {
+  return (
+    format(total) +
+    (total === 1 ? " piece" : " pieces") +
+    " · " +
+    format(stock.size) +
+    (stock.size === 1 ? " part number" : " part numbers")
+  );
+}
+
+function setMode(personal) {
+  hideSuggestions();
+  if (personal && !scores && $("#sort").value !== "best") manualSort = $("#sort").value;
+  scores = personal ? db.compare(owned.stock) : null;
+  $("#manual").hidden = $(".tray").hidden = personal;
+  $("#personal").hidden = $("#threshold").hidden = !personal;
+  $("#sort option[value=best]").hidden = !personal;
+  $("#sort").value = personal ? "best" : manualSort;
+  $("#matchCSV").innerHTML = owned
+    ? icon("arrow") +
+      "Match my collection · " +
+      format(owned.total) +
+      (owned.total === 1 ? " piece" : " pieces")
+    : icon("upload") + "Match my collection <span>CSV</span>";
+  $("#totals").textContent = owned ? stockSummary(owned) : "";
+  $("#partsWarning").textContent = importWarning;
+  $("#partsWarning").hidden = !importWarning;
+  update();
+}
+$("#manualMode").onclick = () => setMode(false);
+$("#matchCSV").onclick = () => (owned ? setMode(true) : manageParts());
+$("#manage").onclick = manageParts;
+$("#minimum").oninput = (e) => {
+  if (e.target.validity.valid) update();
+};
+$("#minimum").onchange = (e) => {
+  if (e.target.value && e.target.validity.valid) return;
+  e.target.value = 1;
+  update();
+};
+
+function showStock(stock) {
+  const rows = [];
+  for (const [part, counts] of stock) {
+    for (const [color, qty] of counts) rows.push({ part, color, qty });
+  }
+  function showRows() {
+    const words = normalize($("#checkParts").value).split(" ");
+    const found = words[0]
+      ? rows.filter(({ part, color }) => {
+          const text = part.key + " " + part.text + " " + normalize(colorName(color));
+          return words.every((word) => text.includes(word));
+        })
+      : rows;
+    let shown = 0;
+    $("#stockRows").innerHTML = found.length ? "" : "<p>No matching parts.</p>";
+    function next() {
+      $("#stockMore")?.remove();
+      const batch = found.slice(shown, shown + 50);
+      $("#stockRows").insertAdjacentHTML(
+        "beforeend",
+        batch
+          .map(
+            ({ part, color, qty }) =>
+              `<div><span>#${esc(part.id)} · ${esc(nameOf(part))}</span><span>${swatch(color)}${esc(colorName(color))}</span><strong>× ${format(qty)}</strong></div>`,
+          )
+          .join(""),
+      );
+      shown += batch.length;
+      if (shown < found.length) {
+        $("#stockRows").insertAdjacentHTML(
+          "beforeend",
+          '<button id="stockMore" class="control">More parts</button>',
+        );
+        $("#stockMore").onclick = next;
+      }
+    }
+    next();
+  }
+  $("#checkParts").oninput = showRows;
+  showRows();
+}
+
+function manageParts() {
+  openDialog(
+    "My collection",
+    `<p>Choose a CSV with part numbers, Rebrickable color IDs or names, and quantities. Duplicate rows add up.</p>
+    <pre>Part,Color,Quantity
+3001,Red,4
+3003,1,2</pre>
+    <div class="backupActions">
+      <button class="primary" id="chooseCSV">${icon("upload")}${owned ? "Replace CSV" : "Choose CSV"}</button>
+      <button class="control" id="removeCSV" ${owned ? "" : "hidden"}>Remove collection</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    </div>
+    <p class="note">Your parts stay in this browser. Keep your original CSV as a backup.</p>
+    <p id="csvError" class="warning" role="alert" hidden></p>
+    <div id="preview"></div>`,
+    "importer",
+  );
+  const error = $("#csvError");
+  function warn(message) {
+    error.hidden = !message;
+    error.textContent = message;
+  }
+  warn(importWarning);
+  function preview(data, pending) {
+    $("#preview").innerHTML = `
+      <h3>${stockSummary(data)}</h3>
+      ${data.skipped ? `<p class="warning">Skipped ${format(data.skipped)} ${data.skipped === 1 ? "row" : "rows"} with unknown parts or colors (${esc(data.examples.join(", "))}).</p>` : ""}
+      <input id="checkParts" type="search" placeholder="Search by part number, name or color" aria-label="Search collection">
+      <div id="stockRows"></div>
+      ${pending ? `<div class="actions"><button id="cancelCSV">Cancel</button><button class="primary" id="applyCSV">${owned ? "Replace collection" : "Find sets"} ${icon("arrow")}</button></div>` : ""}`;
+    showStock(data.stock);
+    $("#removeCSV").hidden = pending;
+    if (!pending) return;
+    $("#cancelCSV").onclick = () => (owned ? manageParts() : modal.close());
+    $("#applyCSV").onclick = () => {
+      try {
+        saveParts(data.stock);
+        importWarning = "";
+      } catch {
+        importWarning =
+          "Couldn’t save these parts. This import is only available in this tab. Any previous file is unchanged.";
+      }
+      owned = data;
+      modal.close();
+      setMode(true);
+    };
+  }
+  if (owned) preview(owned, false);
+  $("#removeCSV").onclick = () => {
+    const temporary = !!importWarning;
+    const message = temporary
+      ? "Discard this temporary import? Any previous collection will stay saved."
+      : "Remove your imported parts from this browser? Your saved sets will stay.";
+    if (!confirm(message)) return;
+    try {
+      if (!temporary) localStorage.removeItem(partsKey);
+    } catch {
+      warn("Couldn’t remove the saved collection. Check your browser storage settings.");
+      return;
+    }
+    owned = null;
+    importWarning = "";
+    $("#minimum").value = 1;
+    modal.close();
+    setMode(false);
+  };
+  $("#chooseCSV").onclick = () => $("#csvFile").click();
+  $("#csvFile").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = "";
+    const choose = $("#chooseCSV");
+    choose.disabled = true;
+    $("#preview").replaceChildren();
+    $("#removeCSV").hidden = true;
+    warn("");
+    try {
+      if (file.size > 10 * 1024 * 1024) throw Error("Choose a CSV smaller than 10 MB.");
+      const text = await file.text();
+      if (error.isConnected && modal.open) preview(parseParts(text, db), true);
+    } catch (err) {
+      if (!error.isConnected || !modal.open) return;
+      if (owned) preview(owned, false);
+      warn(err.message);
+    } finally {
+      choose.disabled = false;
+    }
+  };
+}
+
+function scoreLabel(version) {
+  const have = scores.have[version],
+    needed = scores.needed[version];
+  const percent = have === needed ? 100 : Math.min(99, Math.round((100 * have) / needed));
+  return `<span class="score"><span><strong>${percent || "&lt;1"}%</strong> ${format(have)} of ${format(needed)} matched</span>
+    <progress value="${have}" max="${needed}"></progress></span>`;
+}
+
+function comparison(version) {
+  if (version === undefined) return "<p>This set doesn’t meet your collection’s minimum match.</p>";
+  const rows = [];
+  let ignored = 0;
+  for (const { part, color, qty } of db.inventory(version)) {
+    const counts = owned.stock.get(part);
+    if (!counts) {
+      ignored += qty;
+      continue;
+    }
+    const have = Math.min(qty, counts.get(color) ?? 0);
+    rows.push({ part, color, qty, have, missing: qty - have });
+  }
+  rows.sort((a, b) => b.missing - a.missing);
+  return `${scoreLabel(version)}
+    <p class="note">${format(scores.needed[version] - scores.have[version])} missing · ${format(ignored)} ignored (unlisted part numbers).
+    Counts include spares and minifigure parts.</p>
+    <div class="comparison">${rows
+      .map(
+        ({ part, color, qty, have, missing }) =>
+          `<div class="found">${thumb(part, color)}
+        <div class="label"><strong>${esc(nameOf(part))}</strong>
+          <small>#${esc(part.id)} · ${swatch(color)} ${esc(colorName(color))}</small></div>
+        <div class="balance">${format(have)} of ${format(qty)}
+          ${missing ? `<small>Need ${format(missing)} more</small>` : ""}</div></div>`,
+      )
+      .join("")}</div>`;
+}
 function detail(set, returnToCollection) {
   const version = matches.get(set.index);
-  const parts = [...new Set(selection.map((x) => x.part))];
+  const parts = scores ? [] : [...new Set(selection.map((x) => x.part))];
   const id = encodeURIComponent(set.id);
   const inventoryVersion = version ?? db.data.mapping.indexOf(set.index);
   const matched =
@@ -523,7 +743,7 @@ function detail(set, returnToCollection) {
     <p class="note warning" id="storageWarning" role="status" ${collection.persistent ? "hidden" : ""}>${storageWarning}</p>
     <p class="facts">${esc(number(set))} · ${esc(set.theme)} · ${set.year} · ${pieceCount(set)}</p>
     ${parts.length && version !== undefined ? "<h3>Your parts in this set</h3>" + matched.join("") : ""}
-    ${version === undefined ? "<p>This set doesn’t match your current parts.</p>" : ""}
+    ${scores ? comparison(version) : version === undefined ? "<p>This set doesn’t match your current parts.</p>" : ""}
     <div class="actions">
       <button class="primary" id="inventory">View unprinted parts ${icon("arrow")}</button>
       <a class="control" target="_blank" rel="noopener" href="https://www.lego.com/service/buildinginstructions/${id.split("-")[0]}">LEGO instructions ${icon("external")}</a>
@@ -539,7 +759,7 @@ function showInventory(set, version, returnToCollection) {
     set.name,
     `
     <button id="back">${icon("arrow")} Back to set</button>
-    <p class="note">Includes unprinted spare parts and minifigure components. Pick a part to add it to your search.</p>
+    <p class="note">Includes unprinted spare parts and minifigure components. Pick a part to ${scores ? "switch to manual search and add it there" : "add it to your search"}.</p>
     <div class="fields"><input id="query" placeholder="Search this inventory" aria-label="Search this inventory"></div>
     <div id="choices"></div>
     <button id="next" class="control">More parts</button>`,
@@ -604,7 +824,7 @@ $("#filter").onclick = () => {
         <input type="number" min="1900" max="2100" name="from" aria-label="Earliest year" placeholder="From" value="${filters.from || ""}">
         <input type="number" min="1900" max="2100" name="to" aria-label="Latest year" placeholder="To" value="${filters.to || ""}">
       </fieldset>
-      <fieldset><legend>Pieces</legend>
+      <fieldset><legend>Set size (pieces)</legend>
         <input type="number" min="0" name="min" aria-label="Fewest pieces" placeholder="Min" value="${filters.min || ""}">
         <input type="number" min="0" name="max" aria-label="Most pieces" placeholder="Max" value="${filters.max || ""}">
       </fieldset>
@@ -636,6 +856,7 @@ function renderResults() {
       (!max || s.pieces <= +max),
   );
   const order = {
+    best: (a, b) => scores.compare(matches.get(a.index), matches.get(b.index)),
     featured: (a, b) => (featured.get(a.id) ?? Infinity) - (featured.get(b.id) ?? Infinity),
     new: (a, b) => b.year - a.year,
     old: (a, b) => a.year - b.year,
@@ -660,11 +881,24 @@ function renderResults() {
   $("#jump").innerHTML =
     format(results.length) + (results.length === 1 ? " set" : " sets") + icon("down");
   $("#heading").innerHTML =
-    (selection.length ? "Matching sets" : "Official sets") + ` <b>${format(results.length)}</b>`;
+    (scores || selection.length ? "Matching sets" : "Official sets") +
+    ` <b>${format(results.length)}</b>`;
   $("#sets").innerHTML = "";
   shown = 0;
   showMore();
   if (!results.length) {
+    if (scores && !count) {
+      const lower = +$("#minimum").value > 1;
+      $("#sets").innerHTML = `<div class="empty"><h3>No matching sets</h3>
+        <p>${lower ? "Try a lower minimum." : "No pieces match both part number and color."}</p>
+        <button class="control" id="undo">${lower ? "Reset minimum" : "Manage CSV"}</button></div>`;
+      $("#undo").onclick = () => {
+        if (!lower) return manageParts();
+        $("#minimum").value = 1;
+        update();
+      };
+      return;
+    }
     $("#sets").innerHTML =
       `<div class="empty"><img src="assets/brick.svg" width="50" alt=""><h3>No matching sets</h3>
     <p>${count ? "Try removing a filter." : "Try any color, reduce a quantity or remove a part."}</p>
@@ -710,8 +944,15 @@ async function init() {
     collection = new SetCollection(db.sets);
     updateCollection();
     $("#date").textContent = " · " + data.date;
-    update();
-    for (const id of ["search", "filter", "sort", "browse", "saved"]) $("#" + id).disabled = false;
+    try {
+      const stored = localStorage.getItem(partsKey);
+      if (stored) owned = parseParts(stored, db);
+    } catch {
+      importWarning = "Couldn’t read saved parts. You can still import a CSV for this tab.";
+    }
+    setMode(!!owned);
+    for (const id of ["search", "filter", "sort", "browse", "saved", "matchCSV"])
+      $("#" + id).disabled = false;
   } catch (error) {
     console.error(error);
     $("#heading").textContent = "Couldn’t open the catalog";
