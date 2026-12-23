@@ -123,6 +123,10 @@ h1 {
   background: #28304a url("../experiments/lighthouse-simulator/preview.jpg") center / cover no-repeat;
 }
 
+.locksmith-art {
+  background: #283a32 url("../experiments/the-last-locksmith/preview.jpg") center 48% / cover no-repeat;
+}
+
 .apartment-art {
   background: #503d31 url("../experiments/apartment-01/preview.jpg") center 58% / cover no-repeat;
 }
@@ -350,4 +354,13 @@ h1 {
   .experiment-card {
     min-height: 284px;
   }
+}
+
+.brickmatch-art {
+  background:
+    url("../experiments/brickmatch/assets/red.png") 42% 53% / 47% auto no-repeat,
+    url("../experiments/brickmatch/assets/blue.png") 87% 19% / 21% auto no-repeat,
+    url("../experiments/brickmatch/assets/green.png") 13% 85% / 15% auto no-repeat,
+    radial-gradient(#ae73002b 1.4px, transparent 1.7px) 0 0 / 15px 15px,
+    #ffda43;
 }

@@ -3,6 +3,24 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "The Last Locksmith",
+      "slug": "the-last-locksmith",
+      "path": "experiments/the-last-locksmith/",
+      "description": "Mend a baker’s key, bring a vanished shop back to Blackthorn Street and reunite a family separated by forty years.",
+      "tags": ["mystery", "puzzle", "story"],
+      "accent": "#edc77f",
+      "art": "locksmith"
+    },
+    {
+      "title": "BrickMatch",
+      "slug": "brickmatch",
+      "path": "experiments/brickmatch/index.html",
+      "description": "Identify official LEGO® sets from the pieces you have. Narrow the matches by part, color and quantity.",
+      "tags": ["LEGO", "search", "catalog"],
+      "accent": "#ffda43",
+      "art": "brickmatch"
+    },
+    {
       "title": "Apartment Studio",
       "slug": "apartment-01",
       "path": "experiments/apartment-01/",

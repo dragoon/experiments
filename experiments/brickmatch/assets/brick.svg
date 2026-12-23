@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 46" fill="#e3211c">
+ <path d="M2 14 30 3l20 10-28 12z" fill="#ff6450"/>
+ <path d="m2 14 20 10v20L2 33z" fill="#ac120f"/>
+ <path d="M22 24 50 13v19L22 44z"/>
+ <g id="stud"><path d="M22 4v4a5 2.6 0 0 0 10 0V4z" fill="#dc201b"/><ellipse cx="27" cy="4" rx="5" ry="2.6" fill="#ff7861"/></g>
+ <use href="#stud" x="10" y="5"/><use href="#stud" x="-12" y="5"/><use href="#stud" x="-2" y="10"/>
+</svg>

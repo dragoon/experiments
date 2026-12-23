@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BrickMatch · LEGO® set finder</title>
+    <meta
+      name="description"
+      content="Identify official LEGO sets by searching for the parts you have. Match by part number, name, color and quantity."
+    />
+    <link rel="icon" href="assets/brick.svg" />
+    <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="engine.js" defer></script>
+    <script src="collection.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="catalog.js" defer></script>
+    <script src="inventories.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <div class="brand"><img src="assets/brick.svg" width="40" height="36" alt="" />BrickMatch</div>
+      <nav>
+        <button id="help" aria-label="How it works">
+          <i data-icon="help"></i><span>How it works</span>
+        </button>
+        <button id="saved" disabled>
+          <i data-icon="heart"></i>My sets<b id="savedCount" hidden></b>
+        </button>
+      </nav>
+    </header>
+    <main class="wrap">
+      <section class="banner">
+        <div class="art" aria-hidden="true">
+          <svg
+            viewBox="0 0 520 250"
+            fill="none"
+            stroke="#272321"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          >
+            <path
+              d="M-4 199Q79 215 92 150C103 89 42 125 67 158C107 210 224 193 306 144S463 104 506 53"
+              stroke-dasharray="6 8"
+              stroke-width="2.3"
+            />
+            <path
+              d="m155 52 -7 -21m18 17 3 -14m-24 26 -12 -9M420 177l13 6m-19 5 10 11m-17-7 2 10"
+              stroke-width="3.6"
+            />
+            <path
+              d="M319 29q0 14 14 14-14 0-14 14 0-14-14-14 14 0 14-14ZM128 195q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11Z"
+              fill="white"
+              stroke-linejoin="round"
+            />
+            <path d="M470 131v12m-6-6h12M55 74v11m-5.5-5.5h11" />
+          </svg>
+          <img src="assets/blue.png" class="blue" alt="" />
+          <img src="assets/red.png" class="red" alt="" />
+          <img src="assets/green.png" class="green" alt="" />
+          <img src="assets/white.png" class="white" alt="" />
+        </div>
+        <h1>Find your LEGO<sup>®</sup> set</h1>
+        <p>Add parts to narrow down the official sets they belong to.</p>
+        <div id="finder">
+          <div class="searchbox">
+            <i data-icon="search"></i>
+            <input
+              id="search"
+              aria-label="Find a part"
+              type="text"
+              role="combobox"
+              aria-haspopup="grid"
+              aria-expanded="false"
+              aria-controls="options"
+              aria-autocomplete="list"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Search by part number or name"
+              disabled
+            />
+            <kbd>/</kbd>
+            <button id="erase" aria-label="Clear search" hidden><i data-icon="x"></i></button>
+          </div>
+          <div id="suggestions" hidden>
+            <div id="options" role="grid" aria-label="Part suggestions"></div>
+            <button class="browse" id="moreParts">Browse all parts <i data-icon="arrow"></i></button>
+          </div>
+        </div>
+      </section>
+      <section class="tray">
+        <div class="bar">
+          <h2 id="trayTitle">Popular parts</h2>
+          <button id="clear" hidden>Clear all</button>
+          <button id="browse" class="browse" disabled>Browse parts <i data-icon="arrow"></i></button>
+        </div>
+        <button id="jump" hidden></button>
+        <div id="parts"></div>
+      </section>
+      <section class="results">
+        <div class="bar">
+          <h2 id="heading" aria-live="polite">Loading catalog…</h2>
+          <div class="tools">
+            <button id="filter" class="control" disabled>
+              <i data-icon="filters"></i>Filters <b hidden></b>
+            </button>
+            <label class="control"
+              ><i data-icon="sort"></i>
+              <select id="sort" aria-label="Sort sets" disabled>
+                <option value="featured">Featured</option>
+                <option value="new">Newest first</option>
+                <option value="old">Oldest first</option>
+                <option value="small">Fewest pieces</option>
+                <option value="large">Most pieces</option>
+                <option value="name">Name A–Z</option></select
+              ><i data-icon="down"></i>
+            </label>
+            <div class="switch">
+              <button id="grid" aria-label="Grid view" aria-pressed="true">
+                <i data-icon="grid"></i>
+              </button>
+              <button id="list" aria-label="List view" aria-pressed="false">
+                <i data-icon="list"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="applied"></div>
+        <div id="sets"></div>
+        <button id="more" class="control" hidden>Show more sets <i data-icon="down"></i></button>
+        <noscript>Enable JavaScript to search the catalog.</noscript>
+      </section>
+    </main>
+    <footer class="wrap">
+      Catalog and photos from
+      <a href="https://rebrickable.com/downloads/" target="_blank" rel="noopener">Rebrickable</a
+      ><span id="date"></span>. BrickMatch is independent of the LEGO Group.
+    </footer>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="bar">
+        <h2 id="modalTitle"></h2>
+        <button id="close" class="circle" aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="saveNotice" role="status" hidden></div>
+  </body>
+</html>

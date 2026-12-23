@@ -1,0 +1,145 @@
+// Run with node --test test.cjs. No package installation is needed.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+
+const context = vm.createContext({ window: {}, atob, Blob, Response, DecompressionStream });
+for (const file of ["engine.js", "collection.js", "catalog.js", "inventories.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, file), "utf8"), context);
+}
+const catalog = vm.runInContext(
+  `(async () => new BrickIndex(
+  await (await decompress(window.catalog)).json(),
+  new Uint8Array(await (await decompress(window.inventories)).arrayBuffer())
+))()`,
+  context,
+);
+
+test("names, colors, design numbers and element numbers", async () => {
+  const index = await catalog;
+  for (const query of ["Brick 2 x 4", "2×4 brick", "3001", "#3001"]) {
+    assert.equal(index.search(query)[0].part.id, "3001");
+  }
+  for (const query of ["300121", "red brick 2x4", "3001 red"]) {
+    const row = index.search(query)[0];
+    assert.equal(row.part.id, "3001");
+    assert.equal(row.color, 4);
+  }
+  assert.equal(index.search("1122M")[0].part.id, "1122M");
+  assert.equal(index.batch("3001 999999999999"), null);
+});
+
+test("each added part narrows the result and a known set survives", async () => {
+  const index = await catalog;
+  const rows = index.batch("3001, 3003, 3020 3039 3641");
+  const house = index.sets.find((set) => set.id === "5899-1");
+  const selected = [];
+  let previous = index.match(selected);
+  for (const row of rows) {
+    selected.push({ ...row, qty: 1 });
+    const matches = index.match(selected);
+    assert.ok(matches.size < previous.size);
+    for (const i of matches.keys()) assert.ok(previous.has(i));
+    assert.ok(matches.has(house.index));
+    previous = matches;
+  }
+  const parts = index.inventory(previous.get(house.index));
+  assert.equal(parts.find((x) => x.part.id === "3001" && x.color === 14).qty, 4);
+});
+
+test("no mixing variants, no reuse of pieces for multiple requirements", () => {
+  // Set A has a red brick OR a blue brick depending on version. B has both.
+  const index = vm.runInContext(
+    `new BrickIndex({
+    parts:[["1","Brick",11,[[4,"",4],[1,"",4]],[]]], sets:[],
+    mapping:[0,0,1], colors:{4:["Red"],1:["Blue"]}},[0,1,2,1,1,1,1,1])`,
+    context,
+  );
+  const row = { part: index.parts[0], color: 4, qty: 1 };
+  assert.deepEqual([...index.match([row]).keys()], [0, 1]);
+  assert.deepEqual([...index.match([row, { ...row, color: 1 }]).keys()], [1]);
+  assert.deepEqual([...index.match([row, { ...row, color: null }]).keys()], [1]);
+  assert.equal(index.match([row, row]).size, 0);
+  assert.equal(index.match([{ ...row, color: null, qty: 3 }]).size, 0);
+});
+
+test("pickers group every available shade without reordering the inventory", async () => {
+  const index = await catalog;
+  const variants = index.byId.get("3001").colors;
+  const original = variants.map((v) => v.color);
+  const groups = context.colorGroups(variants, index.data.colors);
+  const names = (label) =>
+    Array.from(groups.find((g) => g.label === label).ids, (id) => index.data.colors[id][0]);
+  assert.ok(names("Blues & aquas").includes("Sand Blue"));
+  assert.ok(names("Browns & tans").includes("Reddish Brown"));
+  assert.ok(names("Transparent").includes("Trans-Neon Green"));
+  assert.ok(names("Metallics & special finishes").includes("Chrome Gold"));
+  for (const { label } of groups) {
+    const colors = names(label);
+    assert.deepEqual(
+      colors,
+      [...colors].sort((a, b) => a.localeCompare(b, "en")),
+    );
+  }
+  assert.deepEqual([...groups].flatMap((g) => g.ids).sort(), original.slice().sort());
+  assert.deepEqual(
+    variants.map((v) => v.color),
+    original,
+  );
+});
+
+const SetCollection = vm.runInContext("SetCollection", context);
+test("existing hearts survive, backups merge by full set number and invalid files leave saves intact", () => {
+  const sets = [
+    { id: "100-1", name: "First" },
+    { id: "100-2", name: "Second" },
+    { id: "101-1", name: "Third" },
+  ];
+  const store = new Map([["brickmatch-saved", '["100-1"]']]);
+  const storage = () => ({
+    getItem: (key) => store.get(key),
+    setItem: (key, value) => store.set(key, value),
+  });
+  const original = new SetCollection(sets, storage);
+  original.setSaved("100-2", true);
+  const backup = new SetCollection(sets, storage).backup();
+  assert.deepEqual(
+    JSON.parse(backup).sets.map((row) => row.id),
+    ["100-1", "100-2"],
+  );
+  original.setSaved("100-1", false);
+  original.setSaved("101-1", true);
+  assert.equal(original.restore(backup).added, 1);
+  assert.equal(original.restore(backup).added, 0);
+  assert.throws(() => original.restore('{"sets":[]}'));
+  assert.throws(() => original.restore("bad json"));
+  assert.deepEqual([...new SetCollection(sets, storage).ids], ["100-2", "101-1", "100-1"]);
+  const older = new SetCollection(sets.slice(0, 1), () => ({ getItem: () => null, setItem: () => {} }));
+  assert.equal(older.restore(backup).unavailable, 1);
+  assert.deepEqual([...older.ids], ["100-1"]);
+});
+
+test("storage errors keep a downloadable in-memory copy and preserve unreadable storage", () => {
+  const sets = [{ id: "300-1", name: "Test" }];
+  let writes = 0;
+  for (const storage of [
+    () => {
+      throw Error("Blocked");
+    },
+    () => ({ getItem: () => "invalid", setItem: () => writes++ }),
+    () => ({
+      getItem: () => null,
+      setItem: () => {
+        throw Error("Quota");
+      },
+    }),
+  ]) {
+    const collection = new SetCollection(sets, storage);
+    collection.setSaved("300-1", true);
+    assert.equal(collection.persistent, false);
+    assert.deepEqual(JSON.parse(collection.backup()).sets, sets);
+  }
+  assert.equal(writes, 0);
+});
