@@ -12,7 +12,7 @@ Review the preview before saving. Rows for the same part and color add up. Zero 
 
 Only part numbers in your collection contribute to the score. If you own two red 3001 bricks and the set needs three red and one blue 3001, you match 2 of 4 (50%). All other part numbers are ignored unless you list them too. A 100% score covers the listed numbers and can still leave other pieces to find. Open a set to see shortages by color and the number of ignored pieces.
 
-**Minimum matched pieces** counts physical pieces you can supply in the required colors. **Filters → Set size** uses the catalog piece count. Each set appears once, using its highest-scoring inventory that meets the minimum. Ties favor more matched pieces. **Find sets by part** returns to your manual search.
+**Minimum matched pieces** counts physical pieces you can supply in the required colors. **Match above (%)** filters on the unrounded score. Enter `80` to exclude scores of 80% or less, or `0` to show all positive matches. **Filters → Set size** uses the catalog piece count. Each set appears once, using its highest-scoring inventory that meets both thresholds. Ties favor more matched pieces. **Find sets by part** returns to your manual search.
 
 ## My sets
 

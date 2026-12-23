@@ -2,6 +2,8 @@
 
 A static gallery for small browser-native interaction, audio, and visual experiments.
 
+Live gallery: [prokofyev.ch/experiments/](https://prokofyev.ch/experiments/)
+
 ## Structure
 
 ```text
@@ -14,24 +16,54 @@ experiments/
   guitar-strings/
     index.html
     js/
+cloudflare/
+  worker.mjs
+  wrangler.jsonc
 ```
 
-Each experiment lives in its own folder under `experiments/` and can be opened directly. Add new experiments by creating a folder and adding an entry to `manifest.json`.
+Each experiment lives in its own folder under `experiments/` and can be opened directly. Add new experiments by creating a folder and adding an entry to `manifest.json`. Keep manifest paths relative to the repository root, for example `experiments/guitar-strings/`.
 
-## GitHub Pages
+## Local development
 
-This repo is designed to publish as a static GitHub Pages site from the repository root.
+From the repository root, run:
 
-Recommended setup:
+```sh
+python3 -m http.server 8000
+```
 
-1. Create a public GitHub repository, for example `experiments`.
-2. Push this local `main` branch to it.
-3. In GitHub, open `Settings -> Pages`.
-4. Set the source to `Deploy from a branch`.
-5. Choose branch `main` and folder `/ (root)`.
+Open [http://localhost:8000/](http://localhost:8000/) to view the gallery.
 
-The gallery will be available at:
+## Deployment
 
-```text
-https://<your-github-username>.github.io/<repo-name>/
+Cloudflare Pages publishes the static files from the `main` branch of [dragoon/experiments](https://github.com/dragoon/experiments) automatically.
+
+| Pages setting | Value |
+| --- | --- |
+| Project | `experiments` |
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | Empty |
+| Build output directory | Repository root |
+| Pages origin | `https://experiments-6ul.pages.dev` |
+
+The `prokofyev-experiments` Cloudflare Worker serves the gallery under `prokofyev.ch/experiments/`. The route `prokofyev.ch/experiments*` is configured on the `prokofyev.ch` zone.
+
+The Worker maps individual public URLs such as `/experiments/guitar-strings/` to the corresponding folders at the Pages origin, rewrites gallery and back links, and permanently redirects previous double-prefix URLs to the clean paths. The public `workers.dev` URL and preview URLs are disabled.
+
+GitHub Pages publishing is disabled. The old `notes.prokofyev.ch` hostname is a redirect-only Cloudflare DNS record with a permanent redirect to `https://prokofyev.ch/`.
+
+## Updating the routing Worker
+
+The Worker source is [cloudflare/worker.mjs](cloudflare/worker.mjs) and its Wrangler configuration is [cloudflare/wrangler.jsonc](cloudflare/wrangler.jsonc). The configuration is in a subdirectory so the automatic Pages deployment continues to publish the repository as static files.
+
+Gallery and experiment changes deploy automatically from GitHub. Worker code changes require a separate deployment. To validate the Worker locally before deploying, use Wrangler:
+
+```sh
+npx wrangler@latest deploy --config cloudflare/wrangler.jsonc --dry-run
+```
+
+To deploy the Worker to Cloudflare, authenticate with the account that owns `prokofyev.ch` and run:
+
+```sh
+npx wrangler@latest deploy --config cloudflare/wrangler.jsonc
 ```

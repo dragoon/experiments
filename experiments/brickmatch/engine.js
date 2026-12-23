@@ -217,10 +217,12 @@ class BrickIndex {
 
     // Break equal scores by the number of physical pieces matched.
     const compare = (a, b) => have[b] * needed[a] - have[a] * needed[b] || have[b] - have[a];
-    function best(minimum = 1) {
+    function best(minimum = 1, abovePercent = 0) {
       const versions = new Map();
       mapping.forEach((set, i) => {
         if (!have[i] || have[i] < minimum) return;
+        // Compare before rounding the percentage for the set card.
+        if ((100 * have[i]) / needed[i] <= abovePercent) return;
         const previous = versions.get(set);
         if (previous === undefined || compare(i, previous) < 0) versions.set(set, i);
       });

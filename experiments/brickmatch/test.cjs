@@ -233,6 +233,24 @@ test("collection scores ignore absent IDs, count all colors of listed IDs and ch
   assert.deepEqual([...scores.best().values()].sort(scores.compare), [2, 0, 5]);
   assert.deepEqual([...scores.best(2).values()].sort(scores.compare), [2, 5, 1]);
   assert.equal(scores.best(3).size, 0);
+  assert.deepEqual([...scores.best(1, 50).values()], [0, 2]);
+  assert.deepEqual([...scores.best(2, 40).values()], [2, 5]);
+  assert.deepEqual([...scores.best(2, 39.99).values()], [1, 2, 5]);
+  assert.equal(scores.best(1, 100).size, 0);
+});
+
+test("match above uses the unrounded percentage and excludes equality", () => {
+  const db = vm.runInContext(
+    `new BrickIndex({
+      parts:[["x","Brick",11,[[4,"",4]],[]]],
+      sets:[], mapping:[0,1], colors:{4:["Red"]}
+    }, [0,3,1,5])`,
+    context,
+  );
+  const scores = db.compare(context.parseParts("x,red,2", db).stock);
+  assert.deepEqual([...scores.best(1, 40).keys()], [0]);
+  assert.deepEqual([...scores.best(1, 66.66).keys()], [0]);
+  assert.equal(scores.best(1, 66.67).size, 0);
 });
 
 test("collection totals match an independent count from the expanded set inventory", async () => {

@@ -1551,7 +1551,7 @@ legend {
   font-weight: 750;
   letter-spacing: -0.02em;
 }
-#minimum,
+#threshold input,
 #checkParts {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1559,10 +1559,11 @@ legend {
   background: white;
   font-size: 16px;
 }
-#minimum {
+#threshold input {
   width: 104px;
 }
 #threshold p {
+  flex: 1 1 350px;
   color: var(--gray);
   font-size: 14px;
 }

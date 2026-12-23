@@ -205,7 +205,7 @@ function renderTray() {
 }
 function update() {
   if (scores) {
-    matches = scores.best(Number($("#minimum").value) || 1);
+    matches = scores.best(Number($("#minimum").value) || 1, Number($("#abovePercent").value));
   } else {
     matches = db.match(selection);
     renderTray();
@@ -352,7 +352,7 @@ $("#help").onclick = () =>
   <h3>1. Find a part</h3><p>Look for a tiny number molded into the underside. Try <strong>3001</strong>, search for <strong>red brick 2x4</strong>, or browse by shape. A LEGO element number such as <strong>300121</strong> also selects the color. Paste several part numbers separated by commas or spaces to add them together.</p>
   <h3>2. Add what you have</h3><p>Each set must contain every part you add. Photos show example colors. Choose a color or increase the quantity to narrow the list. To require two different colors, select one color and add the part again.</p>
   <h3>3. Check the matches</h3><p>Open a set to see the matching pieces or view its inventory. Tap the heart to keep a set in <strong>My sets</strong>. Your list stays in this browser. Download a backup before clearing browser data or switching devices.</p>
-  <h3>Match my collection</h3><p>Import a CSV to rank sets using only part numbers you list. If you list two red bricks and a set needs three red and one blue of that number, you have 2 of 4. Other part numbers don’t affect the score. Set a minimum for matching pieces or use Filters for total set size.</p>
+  <h3>Match my collection</h3><p>Import a CSV to rank sets using only part numbers you list. If you list two red bricks and a set needs three red and one blue of that number, you have 2 of 4. Other part numbers don’t affect the score. Set a minimum for matching pieces or use Filters for total set size. Enter 80 in <strong>Match above (%)</strong> to see only scores higher than 80%.</p>
   <p class="note">Part search excludes printed pieces. Matches include spare parts and minifigure components in the Rebrickable catalog. Only sets with indexed inventories are shown.</p>`,
     "help",
   );
@@ -543,14 +543,20 @@ function setMode(personal) {
 $("#manualMode").onclick = () => setMode(false);
 $("#matchCSV").onclick = () => (owned ? setMode(true) : manageParts());
 $("#manage").onclick = manageParts;
-$("#minimum").oninput = (e) => {
-  if (e.target.validity.valid) update();
-};
-$("#minimum").onchange = (e) => {
-  if (e.target.value && e.target.validity.valid) return;
-  e.target.value = 1;
-  update();
-};
+const thresholds = document.querySelectorAll("#threshold input");
+function resetThresholds() {
+  for (const input of thresholds) input.value = input.defaultValue;
+}
+for (const input of thresholds) {
+  input.oninput = () => {
+    if (input.validity.valid) update();
+  };
+  input.onchange = () => {
+    if (input.value && input.validity.valid) return;
+    input.value = input.validity.rangeOverflow ? input.max : input.defaultValue;
+    update();
+  };
+}
 
 function showStock(stock) {
   const rows = [];
@@ -656,7 +662,7 @@ function manageParts() {
     }
     owned = null;
     importWarning = "";
-    $("#minimum").value = 1;
+    resetThresholds();
     modal.close();
     setMode(false);
   };
@@ -687,7 +693,11 @@ function manageParts() {
 function scoreLabel(version) {
   const have = scores.have[version],
     needed = scores.needed[version];
-  const percent = have === needed ? 100 : Math.min(99, Math.round((100 * have) / needed));
+  const exact = (100 * have) / needed;
+  const cutoff = Number($("#abovePercent").value);
+  const rounded = have === needed ? 100 : Math.min(99, Math.round(exact));
+  // A qualifying score such as 80.1% must not look equal to an 80% cutoff.
+  const percent = cutoff > 0 && rounded <= cutoff ? "&gt;" + cutoff : rounded;
   return `<span class="score"><span><strong>${percent || "&lt;1"}%</strong> ${format(have)} of ${format(needed)} matched</span>
     <progress value="${have}" max="${needed}"></progress></span>`;
 }
@@ -888,13 +898,13 @@ function renderResults() {
   showMore();
   if (!results.length) {
     if (scores && !count) {
-      const lower = +$("#minimum").value > 1;
+      const lower = +$("#minimum").value > 1 || +$("#abovePercent").value > 0;
       $("#sets").innerHTML = `<div class="empty"><h3>No matching sets</h3>
-        <p>${lower ? "Try a lower minimum." : "No pieces match both part number and color."}</p>
-        <button class="control" id="undo">${lower ? "Reset minimum" : "Manage CSV"}</button></div>`;
+        <p>${lower ? "Try a lower piece count or percentage." : "No pieces match both part number and color."}</p>
+        <button class="control" id="undo">${lower ? "Reset minimums" : "Manage CSV"}</button></div>`;
       $("#undo").onclick = () => {
         if (!lower) return manageParts();
-        $("#minimum").value = 1;
+        resetThresholds();
         update();
       };
       return;
