@@ -31,6 +31,24 @@ test("names, colors, design numbers and element numbers", async () => {
   assert.equal(index.batch("3001 999999999999"), null);
 });
 
+test("printed variants are excluded from part searches and pasted numbers", async () => {
+  const index = await catalog;
+  for (const id of ["3069bpr0100", "3626cpr1966", "12053"]) {
+    assert.equal(index.byId.get(id).printed, true);
+    assert.ok(index.search(id).every(({ part }) => part.id !== id));
+    assert.equal(index.batch(`3001 ${id}`), null);
+  }
+  for (const query of ["82317", "6642354", "4589708"]) {
+    assert.ok(index.search(query).every(({ part }) => !part.printed));
+    assert.equal(index.batch(`3001 ${query}`), null);
+  }
+  assert.ok(index.search("tile 1x2", "19", Infinity).some(({ part }) => part.id === "3069b"));
+  assert.ok(index.search("", "", Infinity).every(({ part }) => !part.printed));
+  assert.equal(index.search("85959pat0003")[0].part.id, "85959pat0003");
+  assert.equal(index.search("107401")[0].part.id, "107401");
+  assert.equal(index.batch("3001 300121").length, 2);
+});
+
 test("each added part narrows the result and a known set survives", async () => {
   const index = await catalog;
   const rows = index.batch("3001, 3003, 3020 3039 3641");

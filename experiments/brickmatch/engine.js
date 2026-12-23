@@ -69,7 +69,10 @@ class BrickIndex {
         offset += length;
         return { color, image, start, end: offset };
       });
-      const part = { id, key: normalize(id), name, category, colors, aliases, text: normalize(name) };
+      // Printed variants usually have a Rebrickable pr number. Some have
+      // their own design number and are identified only by their name.
+      const printed = /pr\d/i.test(id) || /(?<!\b3d )\bprint(?:s|ed|ing)?\b/i.test(name);
+      const part = { id, key: normalize(id), name, category, colors, aliases, text: normalize(name), printed };
       this.byId.set(id.toLowerCase(), part);
       return part;
     });
@@ -98,6 +101,7 @@ class BrickIndex {
     const element = this.data.elements[q];
     const buckets = [[], [], [], [], []];
     for (const part of this.parts) {
+      if (part.printed) continue;
       if (category && part.category !== Number(category)) continue;
       const { id, key, text } = part;
       let rank;
@@ -130,9 +134,10 @@ class BrickIndex {
     const rows = [];
     for (const id of ids) {
       const element = this.data.elements[id];
-      if (this.byId.has(id)) rows.push({ part: this.byId.get(id), color: null });
-      else if (element) rows.push({ part: this.byId.get(element[0].toLowerCase()), color: element[1] });
-      else return null;
+      const direct = this.byId.get(id);
+      const part = direct ?? (element && this.byId.get(element[0].toLowerCase()));
+      if (!part || part.printed) return null;
+      rows.push({ part, color: direct ? null : element[1] });
     }
     return rows;
   }

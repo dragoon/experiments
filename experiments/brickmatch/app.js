@@ -343,7 +343,7 @@ $("#help").onclick = () =>
   <h3>1. Find a part</h3><p>Look for a tiny number molded into the underside. Try <strong>3001</strong>, search for <strong>red brick 2x4</strong>, or browse by shape. A LEGO element number such as <strong>300121</strong> also selects the color. Paste several part numbers separated by commas or spaces to add them together.</p>
   <h3>2. Add what you have</h3><p>Each set must contain every part you add. Photos show example colors. Choose a color or increase the quantity to narrow the list. To require two different colors, select one color and add the part again.</p>
   <h3>3. Check the matches</h3><p>Open a set to see the matching pieces or view its inventory. Tap the heart to keep a set in <strong>My sets</strong>. Your list stays in this browser. Download a backup before clearing browser data or switching devices.</p>
-  <p class="note">Matches include spare parts and minifigure components in the Rebrickable catalog. Printed pieces and distinct molds can have different IDs. Only sets with indexed inventories are shown.</p>`,
+  <p class="note">Part search excludes printed pieces. Matches include spare parts and minifigure components in the Rebrickable catalog. Only sets with indexed inventories are shown.</p>`,
     "help",
   );
 function browse(query = "") {
@@ -525,7 +525,7 @@ function detail(set, returnToCollection) {
     ${parts.length && version !== undefined ? "<h3>Your parts in this set</h3>" + matched.join("") : ""}
     ${version === undefined ? "<p>This set doesn’t match your current parts.</p>" : ""}
     <div class="actions">
-      <button class="primary" id="inventory">View all parts ${icon("arrow")}</button>
+      <button class="primary" id="inventory">View unprinted parts ${icon("arrow")}</button>
       <a class="control" target="_blank" rel="noopener" href="https://www.lego.com/service/buildinginstructions/${id.split("-")[0]}">LEGO instructions ${icon("external")}</a>
     </div>`,
     "detail",
@@ -534,12 +534,12 @@ function detail(set, returnToCollection) {
   $("#inventory").onclick = () => showInventory(set, inventoryVersion, returnToCollection);
 }
 function showInventory(set, version, returnToCollection) {
-  const items = db.inventory(version);
+  const items = db.inventory(version).filter(({ part }) => !part.printed);
   openDialog(
     set.name,
     `
     <button id="back">${icon("arrow")} Back to set</button>
-    <p class="note">Includes spare parts and minifigure components. Pick a part to add it to your search.</p>
+    <p class="note">Includes unprinted spare parts and minifigure components. Pick a part to add it to your search.</p>
     <div class="fields"><input id="query" placeholder="Search this inventory" aria-label="Search this inventory"></div>
     <div id="choices"></div>
     <button id="next" class="control">More parts</button>`,
