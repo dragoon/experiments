@@ -1,5 +1,16 @@
 const prefix = "/experiments";
 const pagesOrigin = "https://experiments-6ul.pages.dev";
+const plausibleSnippet = `
+<script async src="https://analytics.huusli.ch/js/pa-4W9xLdxF7xjxQDFEce41T.js"></script>
+<script>
+  window.plausible = window.plausible || function () {
+    (window.plausible.q = window.plausible.q || []).push(arguments);
+  };
+  window.plausible.init = window.plausible.init || function (options) {
+    window.plausible.o = options || {};
+  };
+  window.plausible.init();
+</script>`;
 
 function publicPath(pathname) {
   const path = pathname === prefix || pathname.startsWith(prefix + "/")
@@ -116,11 +127,18 @@ export default {
       const css = await response.text();
       return new Response(css.replaceAll("../experiments/", "../"), init);
     }
-    return new HTMLRewriter().on("a[href]", {
-      element(element) {
-        const href = element.getAttribute("href");
-        element.setAttribute("href", cleanLink(href, target));
-      },
-    }).transform(new Response(response.body, init));
+    return new HTMLRewriter()
+      .on("head", {
+        element(element) {
+          element.append(plausibleSnippet, { html: true });
+        },
+      })
+      .on("a[href]", {
+        element(element) {
+          const href = element.getAttribute("href");
+          element.setAttribute("href", cleanLink(href, target));
+        },
+      })
+      .transform(new Response(response.body, init));
   },
 };
