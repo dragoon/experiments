@@ -1,7 +1,11 @@
 const prefix = "/experiments";
 const pagesOrigin = "https://experiments-6ul.pages.dev";
+const analyticsPrefix = "/analytics/";
+const trackerPath = analyticsPrefix + "script.js";
+const eventPath = analyticsPrefix + "event";
+const upstreamEventPath = "/api/event";
 const plausibleSnippet = `
-<script async src="https://analytics.huusli.ch/js/pa-4W9xLdxF7xjxQDFEce41T.js"></script>
+<script async src="${trackerPath}"></script>
 <script>
   window.plausible = window.plausible || function () {
     (window.plausible.q = window.plausible.q || []).push(arguments);
@@ -11,6 +15,73 @@ const plausibleSnippet = `
   };
   window.plausible.init();
 </script>`;
+
+async function proxyAnalytics(request, pathname, origin) {
+  const isTracker = pathname === trackerPath;
+  if (!isTracker && pathname !== eventPath) {
+    return new Response("Not found", { status: 404 });
+  }
+  const methods = isTracker ? ["GET", "HEAD"] : ["POST"];
+  if (!methods.includes(request.method)) {
+    return new Response("Method not allowed", {
+      status: 405,
+      headers: { Allow: methods.join(", ") },
+    });
+  }
+  if (!origin) return new Response("Analytics unavailable", { status: 503 });
+
+  if (isTracker) {
+    const tracker = new URL("/js/pa-4W9xLdxF7xjxQDFEce41T.js", origin);
+    const upstream = await fetch(tracker, { redirect: "manual" });
+    if (!upstream.ok) return new Response("Analytics unavailable", { status: 502 });
+
+    const upstreamEndpoint = new URL(upstreamEventPath, origin);
+    const source = await upstream.text();
+    const script = source.replaceAll(upstreamEndpoint.href, eventPath);
+    if (script === source || script.includes(upstreamEndpoint.hostname)) {
+      return new Response("Analytics unavailable", { status: 502 });
+    }
+    return new Response(request.method === "HEAD" ? null : script, {
+      headers: {
+        "Content-Type": "application/javascript; charset=utf-8",
+        "Cache-Control": "public, max-age=60",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
+  const headers = new Headers();
+  const forwarded = ["accept", "accept-language", "cache-control", "content-type",
+    "origin", "pragma", "referer", "user-agent", "x-debug-request"];
+  for (const [name, value] of request.headers) {
+    if (forwarded.includes(name) || name.startsWith("sec-ch-ua") || name.startsWith("sec-fetch-")) {
+      headers.set(name, value);
+    }
+  }
+  const visitorIp = request.headers.get("cf-connecting-ip");
+  if (visitorIp) {
+    headers.set("CF-Connecting-IP", visitorIp);
+    headers.set("X-Forwarded-For", visitorIp);
+  }
+
+  const event = new URL(upstreamEventPath, origin);
+  const upstream = await fetch(event, {
+    method: "POST",
+    headers,
+    body: request.body,
+    redirect: "manual",
+  });
+  const responseHeaders = new Headers({ "Cache-Control": "no-store" });
+  const dropped = upstream.headers.get("x-plausible-dropped");
+  if (dropped) responseHeaders.set("X-Plausible-Dropped", dropped);
+  if (upstream.status === 200 && headers.get("x-debug-request") === "true") {
+    responseHeaders.set("Content-Type", "application/json");
+    return new Response(upstream.body, { headers: responseHeaders });
+  }
+  const status = upstream.redirected || (upstream.status >= 300 && upstream.status < 400)
+    ? 502 : upstream.status;
+  return new Response(null, { status, headers: responseHeaders });
+}
 
 function publicPath(pathname) {
   const path = pathname === prefix || pathname.startsWith(prefix + "/")
@@ -29,8 +100,11 @@ function cleanLink(href, target) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith(analyticsPrefix)) {
+      return proxyAnalytics(request, url.pathname, env.PLAUSIBLE_ORIGIN);
+    }
     if (url.pathname === prefix) {
       url.pathname += "/";
       return Response.redirect(url.href, 308);

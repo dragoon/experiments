@@ -50,6 +50,8 @@ The `prokofyev-experiments` Cloudflare Worker serves the gallery under `prokofye
 
 The Worker maps individual public URLs such as `/experiments/guitar-strings/` to the corresponding folders at the Pages origin, rewrites gallery and back links, and permanently redirects previous double-prefix URLs to the clean paths. The public `workers.dev` URL and preview URLs are disabled.
 
+The same Worker serves `/analytics/script.js` and `/analytics/event` for both Experiments and the Ghost blog. Set `PLAUSIBLE_ORIGIN` in the Worker's Cloudflare settings. The blog loads `/analytics/script.js` from Ghost's site header code injection.
+
 GitHub Pages publishing is disabled. The old `notes.prokofyev.ch` hostname is a redirect-only Cloudflare DNS record with a permanent redirect to `https://prokofyev.ch/`.
 
 ## Updating the routing Worker
