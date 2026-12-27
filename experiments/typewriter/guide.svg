@@ -1,0 +1,36 @@
+<svg width="264" height="220" viewBox="0 0 264 220" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="steel" x2=".94" y2=".45">
+   <stop stop-color="#544a3c"/><stop offset=".14" stop-color="#968979"/><stop offset=".3" stop-color="#e9dfcd"/>
+   <stop offset=".49" stop-color="#b4a893"/><stop offset=".62" stop-color="#a59988"/><stop offset=".87" stop-color="#766c60"/><stop offset="1" stop-color="#504639"/>
+  </linearGradient>
+  <linearGradient id="bevel" x2=".3" y2="1">
+   <stop stop-color="#fffaee"/><stop offset=".22" stop-color="#776d61"/><stop offset=".47" stop-color="#f5ead4"/>
+   <stop offset=".65" stop-color="#67584b"/><stop offset=".84" stop-color="#f5ead4"/><stop offset="1" stop-color="#403529"/>
+  </linearGradient>
+  <linearGradient id="lip" x2="1" y2="0">
+   <stop stop-color="#e4dbc8"/><stop offset=".09" stop-color="#857865"/><stop offset=".34" stop-color="#b5a994"/>
+   <stop offset=".48" stop-color="#675c4c"/><stop offset=".92" stop-color="#a89b88"/><stop offset="1" stop-color="#3a3228"/>
+  </linearGradient>
+  <radialGradient id="screw" cx=".29" cy=".2" r=".81">
+   <stop stop-color="#e5dac5"/><stop offset=".47" stop-color="#938874"/><stop offset="1" stop-color="#403729"/>
+  </radialGradient>
+  <g id="bolt">
+   <circle r="15" fill="#302820" stroke="url(#bevel)" stroke-width="2"/>
+   <circle cy="-1" r="12" fill="url(#screw)" stroke="#524536"/>
+   <path d="M-11 -3h22v5h-22" fill="#251f18" stroke="#dccdb5" stroke-width=".7"/>
+  </g>
+  <path id="plate" d="M15 228V187Q15 175 29 171L60 163Q80 157 82 135L87 43Q87 34 84 25C77 1 111 -5 112 17L108 98Q108 110 119 110H145Q156 110 156 98L152 17C153 -5 187 1 180 25Q177 34 177 43L182 135Q184 157 204 163L235 171Q249 175 249 187V228Z"/>
+ </defs>
+ <use href="#plate" transform="translate(0 6)" fill="#30281e" stroke="#17130e" stroke-width="5"/>
+ <use href="#plate" fill="url(#steel)" stroke="#453a2e" stroke-width="6"/>
+ <use href="#plate" fill="none" stroke="url(#bevel)" stroke-width="4"/>
+ <path d="M90 42L86 136Q84 159 62 166L30 175M174 42L178 136Q180 159 202 166L234 175" stroke="#fff9e7" opacity=".62" fill="none"/>
+ <path d="M113 114Q132 118 151 114" fill="none" stroke="#504332" stroke-width="2"/>
+ <path d="M132 121l-8 15h16Z" fill="#932519" stroke="#f7dfbe"/>
+ <path d="M132 138v38" stroke="#861d15" stroke-width="2"/>
+ <use href="#bolt" transform="translate(47 199) rotate(-32)"/>
+ <use href="#bolt" transform="translate(217 199) rotate(40)"/>
+ <path d="M83 225L89 197Q91 188 102 188H162Q173 188 175 197L181 225" fill="url(#lip)" stroke="#493d2e" stroke-width="3"/>
+ <path d="M88 207L91 196Q94 190 102 190H162Q170 190 173 196" fill="none" stroke="#ebddc6" stroke-width="2"/>
+ </svg>

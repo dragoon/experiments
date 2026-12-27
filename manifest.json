@@ -3,6 +3,15 @@
   "description": "A growing collection of small browser-native interaction, audio, and visual experiments.",
   "experiments": [
     {
+      "title": "Typewriter",
+      "slug": "typewriter",
+      "path": "experiments/typewriter/",
+      "description": "Write on warm paper with a moving carriage, a two-tone ribbon and the clack of metal on every strike.",
+      "tags": ["writing", "sound", "mechanical"],
+      "accent": "#f28364",
+      "art": "typewriter"
+    },
+    {
       "title": "The Last Locksmith",
       "slug": "the-last-locksmith",
       "path": "experiments/the-last-locksmith/",

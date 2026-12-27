@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typewriter · Interactive Experiments</title>
+  <meta name="description" content="Write on a vintage mechanical typewriter. Hear each strike, watch the paper move and keep the finished sheet.">
+  <link rel="preload" href="special-elite.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="machine" aria-label="Typewriter">
+    <div id="roller"></div>
+    <div id="sheet">
+      <div id="paper"></div>
+      <canvas id="ink" aria-hidden="true"></canvas>
+      <div id="light"></div>
+      <div id="invitation">Start typing</div>
+    </div>
+    <div id="cursor"></div>
+    <textarea id="input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Type on the sheet. Backspace corrects the last character."></textarea>
+    <div id="hardware" aria-hidden="true">
+      <div id="ruler"><img alt=""></div>
+      <div id="strike">
+        <div id="band"><div id="ribbon"></div><div id="white"></div></div>
+        <div id="guide"></div>
+        <div id="hammer"></div>
+      </div>
+    </div>
+  </main>
+  <nav aria-label="Writing controls">
+    <a href="../../" title="Back to experiments"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Experiments</a>
+    <button id="sound" aria-label="Mute sound" title="Mute sound">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M15.5 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+    </button>
+    <button id="new" aria-label="New sheet" title="New sheet">
+      <svg viewBox="0 0 24 24"><path d="M14 3H5v18h14V8zm0 0v5h5M9 14h6m-3-3v6"/></svg>
+    </button>
+    <button id="review" aria-label="View full sheet" title="View full sheet">
+      <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8.5 8h7m-7 4h7m-7 4h4"/></svg>
+    </button>
+    <div id="downloads">
+      <button id="export" aria-expanded="false" aria-controls="formats" title="Export sheet">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export
+      </button>
+      <div id="formats" hidden>
+        <button id="png">Sheet image <small>PNG</small></button>
+        <button id="txt">Plain text <small>TXT</small></button>
+      </div>
+    </div>
+    <button id="full" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 24 24"><path class="on" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="off" d="M10 4v6H4m10-6v6h6M4 14h6v6m4 0v-6h6"/></svg>
+    </button>
+  </nav>
+  <div id="status" role="status"></div>
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2>Start a new sheet?</h2>
+      <p>This replaces your saved sheet. Export it first if you want to keep it.</p>
+      <div><button value="cancel">Keep writing</button><button value="new">New sheet</button></div>
+    </form>
+  </dialog>
+  <dialog id="preview" aria-label="Full sheet">
+    <button id="close" aria-label="Close preview"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <pre></pre>
+  </dialog>
+</body>
+</html>

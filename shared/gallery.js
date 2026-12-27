@@ -9,6 +9,10 @@
   }
 
   function artMarkup(experiment) {
+    if (experiment.art === "typewriter") {
+      return '<span class="card-art typewriter-art" aria-hidden="true"></span>';
+    }
+
     if (experiment.art === "locksmith") {
       return '<span class="card-art locksmith-art" aria-hidden="true"></span>';
     }
@@ -110,7 +114,7 @@
     `;
   }
 
-  fetch("manifest.json?v=35")
+  fetch("manifest.json?v=36")
     .then((response) => {
       if (!response.ok) throw new Error("Manifest unavailable");
       return response.json();
