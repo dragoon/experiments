@@ -1,4 +1,4 @@
-import { SCENE_CONFIG } from "./config.js?v=24";
+import { SCENE_CONFIG } from "./config.js?v=28";
 
 export function createControls(state, host, setLighthouse, setLightRig, setWeather) {
   const body = document.getElementById("body-preset");

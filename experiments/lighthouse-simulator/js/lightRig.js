@@ -1,42 +1,85 @@
 import * as THREE from "three";
-import { glow } from "./geometry.js?v=24";
+import { glow } from "./geometry.js?v=28";
 
-function beam(preset) {
-  // A tapered volume with a soft profile across the viewer's line of sight.
-  const geometry = new THREE.CylinderGeometry(preset.beamRadius, 0.22, preset.beamLength, 32, 1, true);
+function beam(preset, { noiseVolume, wind, fog }) {
+  const { beamLength: length, beamRadius: radius } = preset;
+  const aperture = 0.22, aspect = 0.62;
+  // Closed back faces supply the far end of each ray, even when viewed head-on.
+  const geometry = new THREE.CylinderGeometry(radius, aperture, length, 32);
   geometry.rotateZ(-Math.PI / 2);
-  geometry.translate(preset.beamLength / 2, 0, 0);
-  geometry.scale(1, 0.62, 1);
+  geometry.translate(length / 2, 0, 0);
+  geometry.scale(1, aspect, 1);
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     side: THREE.BackSide,
     uniforms: {
+      noiseVolume, wind, fog,
+      beamLength: { value: length },
+      aperture: { value: aperture },
+      spread: { value: (radius - aperture) / length },
+      aspect: { value: aspect },
       tint: { value: new THREE.Color(preset.color).convertLinearToSRGB() },
       intensity: { value: 0 }
     },
     vertexShader: `
-      varying float along;
-      varying float edge;
+      varying vec3 local, world, toEye;
       void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.);
-        along = uv.y;
-        edge = dot(normalize(normalMatrix * normal), normalize(p.xyz));
-        gl_Position = projectionMatrix * p;
+        local = position;
+        world = (modelMatrix * vec4(position, 1.)).xyz;
+        toEye = (cameraPosition - world) * mat3(modelMatrix);
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      varying float along;
-      varying float edge;
+      varying vec3 local, world, toEye;
+      uniform highp sampler3D noiseVolume;
       uniform vec3 tint;
-      uniform float intensity;
+      uniform float wind, fog, intensity, beamLength, aperture, spread, aspect;
+
+      // Starting inside the cone, clip the segment to the end caps and the
+      // positive root of |p.yz + t*d.yz|² = (radius + t*spread*d.x)².
+      float pathLength(vec3 p, vec3 d) {
+        float limit = 1.;
+        if (d.x > .0001) limit = min(limit, (beamLength - p.x) / d.x);
+        if (d.x < -.0001) limit = min(limit, -p.x / d.x);
+        float r = aperture + spread * p.x;
+        float dr = spread * d.x;
+        float a = dot(d.yz, d.yz) - dr * dr;
+        float b = dot(p.yz, d.yz) - r * dr;
+        float c = min(0., dot(p.yz, p.yz) - r * r);
+        float root = sqrt(max(0., b*b - a*c));
+        if (b > 0.) limit = min(limit, -c / (b + root));
+        else if (a > .00001) limit = min(limit, (root - b) / a);
+        return max(0., limit);
+      }
+
       void main() {
-        float falloff = (1. - smoothstep(.06, 1., along)) / (1. + 3. * along);
-        gl_FragColor = vec4(tint, intensity * falloff * smoothstep(0., .82, edge));
+        vec3 scale = vec3(1., 1. / aspect, 1.);
+        vec3 p = local * scale, d = toEye * scale;
+        float span = pathLength(p, d);
+        vec3 drift = vec3(wind * .62, 0., wind * .12);
+        const int steps = 8;
+        float light = 0.;
+        for (int i = 0; i < steps; i++) {
+          float t = (float(i) + .5) * span / float(steps);
+          vec3 samplePos = p + t * d;
+          float radius = aperture + spread * samplePos.x;
+          float radial = length(samplePos.yz) / radius;
+          float along = samplePos.x / beamLength;
+          float profile = (1. - smoothstep(.34, 1., radial)) * (1. - smoothstep(.12, 1., along));
+          // Mist drifts through both sweeps in world space, independent of lamp rotation.
+          vec3 uv = (mix(world, cameraPosition, t) - drift) * vec3(.58, 1.35, .58) / 32.;
+          float mist = .67 * texture(noiseVolume, uv).r + .33 * texture(noiseVolume, uv * 2.8).r;
+          float density = 1. + (mist - .5) * (2.25 + .85 * fog);
+          light += profile * max(.12, density) / (radius * (1. + 2.7 * along));
+        }
+        float depth = light * span * length(toEye) / float(steps);
+        gl_FragColor = vec4(tint, 1. - exp(-intensity * depth));
       }`
   });
   return new THREE.Mesh(geometry, material);
 }
 
-export function createLightRig(preset, lanternPosition) {
+export function createLightRig(preset, lanternPosition, uniforms) {
   const group = new THREE.Group();
   group.position.copy(lanternPosition);
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.92, 12),
@@ -52,7 +95,7 @@ export function createLightRig(preset, lanternPosition) {
   const halo = glow(preset.color, 5.8, 0.85);
   const streak = glow(preset.color, 1, 0.4);
   streak.scale.set(9, 0.34, 1);
-  const shaft = beam(preset);
+  const shaft = beam(preset, uniforms);
   group.add(shaft, lamp, halo, streak);
   if (preset.beamCount === 2) {
     const other = shaft.clone();

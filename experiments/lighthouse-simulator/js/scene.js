@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SCENE_CONFIG } from "./config.js?v=24";
+import { SCENE_CONFIG } from "./config.js?v=28";
 
 export function createSceneHost({ canvas, fallback }) {
   const context = canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" });

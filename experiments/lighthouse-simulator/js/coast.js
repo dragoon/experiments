@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { GROUND } from "./config.js?v=24";
-import { builder, glow, seededRandom } from "./geometry.js?v=24";
+import { weatheredMaterial } from "./surfaces.js?v=28";
+import { GROUND } from "./config.js?v=28";
+import { builder, glow, seededRandom } from "./geometry.js?v=28";
 
 const wood = 0x573a32, iron = 0x241f26, amber = 0xffcb70;
 
@@ -82,9 +83,9 @@ function landing(solid, lights, scene) {
   }
 }
 
-export function createCoast(scene, snow) {
+export function createCoast(scene, uniforms) {
   const random = seededRandom(81);
-  const solid = builder(), lights = builder(), far = builder();
+  const solid = builder(0.9), lights = builder(), far = builder();
   const shore = document.createElement("canvas");
   shore.width = shore.height = 512;
   const ctx = shore.getContext("2d");
@@ -132,7 +133,9 @@ export function createCoast(scene, snow) {
     footprint(x, z, radius, depth, yaw);
   }
   solid.add(new THREE.CylinderGeometry(5.33, 6.32, 2.4, 17), 0x544755, 0, 0.54, 0, 1, 1, 0.72);
+  solid.setRoughness(1); // Matte turf and foliage.
   solid.add(new THREE.CylinderGeometry(5.1, 5.61, 0.31, 17), 0x747039, 0, GROUND - 0.155, 0, 1, 1, 0.72);
+  solid.setRoughness(0.9);
   footprint(0, 0, 5.6, 4, 0);
   for (let i = 0; i < 68; i++) {
     const a = i * 2.4;
@@ -147,6 +150,7 @@ export function createCoast(scene, snow) {
       crag(cx + (random() - 0.5) * 4, cz + random() * 1.5, s, s * (0.32 + random() * 0.61), -0.13, random() * 0.6);
     }
   }
+  solid.setRoughness(1);
   for (const [x, z, h] of [[2.1,-1,3.6],[2.98,-1.6,5.04],[3.92,-0.7,3.55],[4.56,0.15,2.61],
     [3.1,0.67,2.37],[1.9,1,1.84],[-4.52,-0.83,2.9],[-3.2,-1.9,3.6],[-1.55,-2,2.58],[-4.6,0.5,1.8]]) {
     pine(solid, x, GROUND - 0.1, z, h, random() < 0.5 ? 0x2d5953 : 0x203e42);
@@ -157,6 +161,7 @@ export function createCoast(scene, snow) {
     solid.add(new THREE.ConeGeometry(0.045 + random() * 0.065, 0.16 + random() * 0.36, 4),
       random() < 0.7 ? 0x8e883e : 0xb39c52, x, GROUND + 0.07, z, 1, 1, 1, new THREE.Euler(0, 0, -random() * 0.7));
   }
+  solid.setRoughness(0.9);
   // Smaller outcrops break up the turf line below the tower.
   for (let i = 0; i < 45; i++) {
     const a = i * 2.4;
@@ -166,19 +171,13 @@ export function createCoast(scene, snow) {
     solid.add(rock, slate[i % slate.length], x, 1.43, z, size, size*.8, size*.76,
       new THREE.Euler(random(), a, 0.3));
   }
+  solid.setRoughness(0.72);
   cottage(solid, lights);
+  solid.setRoughness(0.79);
   landing(solid, lights, scene);
   const lamp = new THREE.PointLight(0xff812e, 4, 3.8);
   lamp.position.set(-2.5, 2.74, 1.91);
-  const terrain = solid.mesh();
-  terrain.material.onBeforeCompile = shader => {
-    shader.uniforms.snow = snow;
-    shader.fragmentShader = "uniform float snow;\n" + shader.fragmentShader.replace(
-      "#include <normal_fragment_begin>",
-      `#include <normal_fragment_begin>
-        float slope = inverseTransformDirection(normal, viewMatrix).y;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82,.89,1.), snow * smoothstep(.32,.78,slope));`);
-  };
+  const terrain = solid.mesh(weatheredMaterial(uniforms));
   scene.add(terrain, lamp, lights.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
 
   // Receding headlands frame the open channel to the west.

@@ -17,6 +17,7 @@ export const BODY_PRESETS = {
   "stone-round": {
     label: "Stone round",
     height: 8.9,
+    roughness: 0.93,
     baseRadius: 1.42,
     topRadius: 0.92,
     bodyColor: 0x8f8a7e,
@@ -34,6 +35,7 @@ export const BODY_PRESETS = {
   "white-red-band": {
     label: "White red band",
     height: 9.4,
+    roughness: 0.72,
     baseRadius: 1.34,
     topRadius: 0.86,
     bodyColor: 0xe5e0d2,
@@ -51,6 +53,7 @@ export const BODY_PRESETS = {
   "concrete-modern": {
     label: "Concrete modern",
     height: 9.8,
+    roughness: 0.87,
     baseRadius: 1.18,
     topRadius: 0.82,
     bodyColor: 0xa7a9a4,

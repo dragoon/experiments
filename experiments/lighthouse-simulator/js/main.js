@@ -1,9 +1,9 @@
-import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=24";
-import { createControls } from "./controls.js?v=24";
-import { createEnvironment } from "./environment.js?v=27";
-import { createLighthouse, disposeObject } from "./lighthouseFactory.js?v=24";
-import { createLightRig } from "./lightRig.js?v=24";
-import { createSceneHost } from "./scene.js?v=24";
+import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=28";
+import { createControls } from "./controls.js?v=28";
+import { createEnvironment } from "./environment.js?v=28";
+import { createLighthouse, disposeObject } from "./lighthouseFactory.js?v=28";
+import { createLightRig } from "./lightRig.js?v=28";
+import { createSceneHost } from "./scene.js?v=28";
 
 const host = createSceneHost({
   canvas: document.getElementById("lighthouse-scene"),
@@ -27,13 +27,13 @@ if (host.available) {
   function setLightRig(key) {
     remove(rig);
     light = LIGHT_PRESETS[key];
-    rig = createLightRig(light, tower.lanternPosition);
+    rig = createLightRig(light, tower.lanternPosition, environment.uniforms);
     host.scene.add(rig.group);
   }
 
   function setLighthouse(key, lightKey) {
     remove(tower);
-    tower = createLighthouse(BODY_PRESETS[key]);
+    tower = createLighthouse(BODY_PRESETS[key], environment.uniforms);
     host.scene.add(tower.group);
     host.renderer.shadowMap.needsUpdate = true;
     setLightRig(lightKey);

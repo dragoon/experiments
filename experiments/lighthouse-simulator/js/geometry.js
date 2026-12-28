@@ -5,8 +5,8 @@ export function seededRandom(seed) {
 }
 
 // Bake the small, static props into one flat-shaded mesh per material.
-export function builder() {
-  const positions = [], colors = [];
+export function builder(roughness) {
+  const positions = [], colors = [], finishes = [];
   const matrix = new THREE.Matrix4();
   const point = new THREE.Vector3();
   const tint = new THREE.Color();
@@ -23,6 +23,7 @@ export function builder() {
       point.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(matrix);
       positions.push(point.x, point.y, point.z);
       colors.push(tint.r, tint.g, tint.b);
+      if (roughness !== undefined) finishes.push(roughness);
     }
   }
 
@@ -39,16 +40,17 @@ export function builder() {
       center.x, center.y, center.z, 1, 1, 1, new THREE.Euler().setFromQuaternion(rotation));
   }
 
-  function mesh(material = new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true })) {
+  function mesh(material) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    if (finishes.length) geo.setAttribute("dryRoughness", new THREE.Float32BufferAttribute(finishes, 1));
     geo.computeVertexNormals();
     const result = new THREE.Mesh(geo, material);
     result.castShadow = result.receiveShadow = material.isMeshStandardMaterial;
     return result;
   }
-  return { add, box, rod, mesh };
+  return { add, box, rod, mesh, setRoughness(value) { roughness = value; } };
 }
 
 export function glow(color, size, opacity) {

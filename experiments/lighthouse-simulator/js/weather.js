@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { glow, seededRandom } from "./geometry.js?v=24";
+import { glow, seededRandom } from "./geometry.js?v=28";
 
 function precipitation(u, snow, random) {
   const count = snow ? 3500 : 9800;

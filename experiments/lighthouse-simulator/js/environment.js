@@ -1,8 +1,22 @@
 import * as THREE from "three";
 import { createGulls } from "./wildlife.js?v=26";
-import { createCoast } from "./coast.js?v=24";
+import { createCoast } from "./coast.js?v=28";
 import { createOcean, createSky } from "./seaSky.js?v=27";
-import { createAtmosphere } from "./weather.js?v=24";
+import { createAtmosphere } from "./weather.js?v=28";
+import { seededRandom } from "./geometry.js?v=28";
+
+// One tileable field for wind-blown mist and world-locked surface detail.
+function createNoiseVolume() {
+  const size = 32;
+  const random = seededRandom(5293);
+  const data = Uint8Array.from({ length: size ** 3 }, () => random() * 256);
+  const texture = new THREE.Data3DTexture(data, size, size, size);
+  texture.format = THREE.RedFormat;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 const presets = {
   sunset: {
@@ -40,7 +54,7 @@ const presets = {
 export function createEnvironment(scene, reduced) {
   const colors = ["zenith", "horizon", "haze", "clouds", "lightColor", "sea", "key", "fill"];
   const factors = ["power", "ambient", "fog", "cover", "sunlight", "swell", "speed", "night", "rain", "storm", "snow"];
-  const u = {}, target = {};
+  const u = { noiseVolume: { value: createNoiseVolume() } }, target = {};
   for (const key of [...factors, "time", "wind", "flash", "angle", "beamCount"]) u[key] = { value: 0 };
   for (const key of [...colors, "beacon"]) u[key] = { value: new THREE.Color() };
   u.flashPosition = { value: new THREE.Vector3() };
@@ -62,7 +76,7 @@ export function createEnvironment(scene, reduced) {
   sun.shadow.normalBias = 0.025;
   sun.shadow.bias = -0.00027;
   const skyLight = new THREE.HemisphereLight(0xffffff, 0x686689);
-  const shore = createCoast(scene, u.snow);
+  const shore = createCoast(scene, u);
   const atmosphere = createAtmosphere(scene, u, reduced);
   const gulls = createGulls(scene);
   scene.fog = new THREE.Fog(0x8799a4, 25, 110);
@@ -94,5 +108,5 @@ export function createEnvironment(scene, reduced) {
     skyLight.intensity = u.ambient.value + u.flash.value * 2.7;
     return fog;
   }
-  return { setWeather, update };
+  return { setWeather, update, uniforms: u };
 }

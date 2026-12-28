@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { GROUND } from "./config.js?v=24";
-import { builder, seededRandom } from "./geometry.js?v=24";
+import { weatheredMaterial } from "./surfaces.js?v=28";
+import { GROUND } from "./config.js?v=28";
+import { builder, seededRandom } from "./geometry.js?v=28";
 
-export function createLighthouse(preset) {
+export function createLighthouse(preset, uniforms) {
   const group = new THREE.Group();
   group.position.y = GROUND;
-  const stone = builder(), lit = builder();
+  const stone = builder(preset.roughness), lit = builder();
   const { height: h, baseRadius: base, topRadius: top, galleryRadius: deck } = preset;
   const iron = 0x24232c;
   const sides = preset.angular ? 8 : 24;
@@ -49,6 +50,7 @@ export function createLighthouse(preset) {
     detail(stone, iron, door ? 0.33 : 0, 0.036, door ? 0.43 : ht, 0.1, 0.04);
     if (!door) detail(stone, iron, 0.07, w, 0.036, 0.1, 0.04);
   }
+  stone.setRoughness(0.55); // Painted gallery, railings and roof.
   ring(preset.trimColor, h - 0.42, 0.09, top + 0.13);
   ring(preset.bodyAccent, h - 0.2, 0.38, deck - 0.08, top + 0.05);
   ring(iron, h + 0.05, 0.16, deck + 0.1);
@@ -66,7 +68,7 @@ export function createLighthouse(preset) {
   ring(iron, h + 2.16, 0.2, 0.13);
   ring(iron, h + 2.53, 0.66, 0.018, 0.04);
   ring(0xc38b45, h + 2.87, 0.08, 0.055);
-  group.add(stone.mesh(), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  group.add(stone.mesh(weatheredMaterial(uniforms)), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   return { group, lanternPosition: new THREE.Vector3(0, GROUND + h + 0.91, 0) };
 }
 
