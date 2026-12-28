@@ -1,9 +1,10 @@
 import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=28";
 import { createControls } from "./controls.js?v=28";
-import { createEnvironment } from "./environment.js?v=28";
-import { createLighthouse, disposeObject } from "./lighthouseFactory.js?v=28";
-import { createLightRig } from "./lightRig.js?v=28";
+import { createEnvironment } from "./environment.js?v=29";
+import { createLighthouse, disposeObject } from "./lighthouseFactory.js?v=29";
+import { createLightRig } from "./lightRig.js?v=29";
 import { createSceneHost } from "./scene.js?v=28";
+import { bakeOcclusion } from "./occlusion.js?v=29";
 
 const host = createSceneHost({
   canvas: document.getElementById("lighthouse-scene"),
@@ -35,6 +36,7 @@ if (host.available) {
     remove(tower);
     tower = createLighthouse(BODY_PRESETS[key], environment.uniforms);
     host.scene.add(tower.group);
+    bakeOcclusion([environment.terrain, tower.body]);
     host.renderer.shadowMap.needsUpdate = true;
     setLightRig(lightKey);
   }

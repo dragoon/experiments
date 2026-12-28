@@ -6,19 +6,20 @@ export function weatheredMaterial({ noiseVolume, rain, snow, swell, horizon, zen
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { noiseVolume, rain, snow, swell, horizon, zenith });
     shader.vertexShader = `
-      attribute float dryRoughness;
-      varying float finish;
+      attribute float dryRoughness, skyVisibility;
+      varying float finish, visibility;
       varying vec3 surfacePosition;
     ` + shader.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
       finish = dryRoughness;
+      visibility = skyVisibility;
       surfacePosition = (modelMatrix * vec4(position, 1.)).xyz;
     `);
     shader.fragmentShader = `
       uniform highp sampler3D noiseVolume;
       uniform float rain, snow, swell;
       uniform vec3 horizon, zenith;
-      varying float finish;
+      varying float finish, visibility;
       varying vec3 surfacePosition;
     ` + shader.fragmentShader.replace("#include <normal_fragment_begin>", `
       #include <normal_fragment_begin>
@@ -39,6 +40,8 @@ export function weatheredMaterial({ noiseVolume, rain, snow, swell, horizon, zen
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82,.89,1.), powder);
     `).replace("#include <lights_fragment_end>", `
       #include <lights_fragment_end>
+      // Only ambient diffuse light is occluded. Keep the lamps and wet glints intact.
+      reflectedLight.indirectDiffuse *= mix(.45, 1., visibility * visibility);
       // The procedural sky is in display space. Approximate its linear reflection
       // on each wet facet without a second scene render or a normal map.
       vec3 eye = normalize(cameraPosition - surfacePosition);

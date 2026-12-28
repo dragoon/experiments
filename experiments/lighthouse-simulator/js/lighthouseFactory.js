@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { weatheredMaterial } from "./surfaces.js?v=28";
+import { weatheredMaterial } from "./surfaces.js?v=29";
 import { GROUND } from "./config.js?v=28";
-import { builder, seededRandom } from "./geometry.js?v=28";
+import { builder, seededRandom } from "./geometry.js?v=29";
 
 export function createLighthouse(preset, uniforms) {
   const group = new THREE.Group();
@@ -12,7 +12,7 @@ export function createLighthouse(preset, uniforms) {
   const sides = preset.angular ? 8 : 24;
   const radius = y => THREE.MathUtils.lerp(base, top, y / h);
   function ring(color, y, height, r, lower = r, n = sides) {
-    stone.add(new THREE.CylinderGeometry(r, lower, height, n), color, 0, y, 0);
+    stone.add(new THREE.CylinderGeometry(r, lower, height, n, Math.ceil(height / 0.32)), color, 0, y, 0);
   }
   ring(preset.bodyColor, h / 2, h, top, base);
   ring(0x60565a, 0.18, 0.36, base + 0.2, base + 0.32);
@@ -68,8 +68,9 @@ export function createLighthouse(preset, uniforms) {
   ring(iron, h + 2.16, 0.2, 0.13);
   ring(iron, h + 2.53, 0.66, 0.018, 0.04);
   ring(0xc38b45, h + 2.87, 0.08, 0.055);
-  group.add(stone.mesh(weatheredMaterial(uniforms)), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
-  return { group, lanternPosition: new THREE.Vector3(0, GROUND + h + 0.91, 0) };
+  const body = stone.mesh(weatheredMaterial(uniforms));
+  group.add(body, lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  return { group, body, lanternPosition: new THREE.Vector3(0, GROUND + h + 0.91, 0) };
 }
 
 export function disposeObject(object) {

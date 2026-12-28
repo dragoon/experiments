@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { createGulls } from "./wildlife.js?v=26";
-import { createCoast } from "./coast.js?v=28";
+import { createCoast } from "./coast.js?v=29";
 import { createOcean, createSky } from "./seaSky.js?v=27";
-import { createAtmosphere } from "./weather.js?v=28";
-import { seededRandom } from "./geometry.js?v=28";
+import { createAtmosphere } from "./weather.js?v=29";
+import { seededRandom } from "./geometry.js?v=29";
 
 // One tileable field for wind-blown mist and world-locked surface detail.
 function createNoiseVolume() {
@@ -76,7 +76,7 @@ export function createEnvironment(scene, reduced) {
   sun.shadow.normalBias = 0.025;
   sun.shadow.bias = -0.00027;
   const skyLight = new THREE.HemisphereLight(0xffffff, 0x686689);
-  const shore = createCoast(scene, u);
+  const { shore, terrain } = createCoast(scene, u);
   const atmosphere = createAtmosphere(scene, u, reduced);
   const gulls = createGulls(scene);
   scene.fog = new THREE.Fog(0x8799a4, 25, 110);
@@ -108,5 +108,5 @@ export function createEnvironment(scene, reduced) {
     skyLight.intensity = u.ambient.value + u.flash.value * 2.7;
     return fog;
   }
-  return { setWeather, update, uniforms: u };
+  return { setWeather, update, uniforms: u, terrain };
 }

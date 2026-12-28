@@ -6,24 +6,48 @@ export function seededRandom(seed) {
 
 // Bake the small, static props into one flat-shaded mesh per material.
 export function builder(roughness) {
-  const positions = [], colors = [], finishes = [];
+  const positions = [], colors = [], finishes = [], indices = [];
   const matrix = new THREE.Matrix4();
-  const point = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = a.clone(), c = a.clone();
   const tint = new THREE.Color();
   const cube = new THREE.BoxGeometry();
 
+  function vertex(point) {
+    positions.push(point.x, point.y, point.z);
+    colors.push(tint.r, tint.g, tint.b);
+    if (roughness !== undefined) finishes.push(roughness);
+    return positions.length / 3 - 1;
+  }
+
+  // Subdivide only within each original face. The added samples share
+  // indices, but neither normals nor visibility blend across hard edges.
+  function triangle(i, j, k) {
+    a.fromArray(positions, 3 * i);
+    b.fromArray(positions, 3 * j);
+    c.fromArray(positions, 3 * k);
+    const ab = a.distanceToSquared(b), bc = b.distanceToSquared(c), ca = c.distanceToSquared(a);
+    if (Math.max(ab, bc, ca) <= 0.7 ** 2) {
+      indices.push(i, j, k);
+      return;
+    }
+    // Bisect the longest edge.
+    if (bc > ab && bc >= ca) [i, j, k] = [j, k, i];
+    else if (ca > ab) [i, j, k] = [k, i, j];
+    const mid = vertex(a.fromArray(positions, 3 * i).lerp(b.fromArray(positions, 3 * j), 0.5));
+    triangle(i, mid, k);
+    triangle(mid, j, k);
+  }
+
   function add(geometry, color, x, y, z, sx = 1, sy = 1, sz = 1, rotation = new THREE.Euler()) {
     matrix.makeRotationFromEuler(rotation);
-    matrix.scale(point.set(sx, sy, sz));
+    matrix.scale(a.set(sx, sy, sz));
     matrix.setPosition(x, y, z);
     tint.set(color);
     const { index, attributes: { position } } = geometry;
     const count = index ? index.count : position.count;
     for (let i = 0; i < count; i++) {
-      point.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(matrix);
-      positions.push(point.x, point.y, point.z);
-      colors.push(tint.r, tint.g, tint.b);
-      if (roughness !== undefined) finishes.push(roughness);
+      const v = vertex(a.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(matrix));
+      if (roughness !== undefined && i % 3 === 2) triangle(v - 2, v - 1, v);
     }
   }
 
@@ -44,7 +68,10 @@ export function builder(roughness) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    if (finishes.length) geo.setAttribute("dryRoughness", new THREE.Float32BufferAttribute(finishes, 1));
+    if (finishes.length) {
+      geo.setIndex(indices);
+      geo.setAttribute("dryRoughness", new THREE.Float32BufferAttribute(finishes, 1));
+    }
     geo.computeVertexNormals();
     const result = new THREE.Mesh(geo, material);
     result.castShadow = result.receiveShadow = material.isMeshStandardMaterial;

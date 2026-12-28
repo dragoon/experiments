@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { weatheredMaterial } from "./surfaces.js?v=28";
+import { weatheredMaterial } from "./surfaces.js?v=29";
 import { GROUND } from "./config.js?v=28";
-import { builder, glow, seededRandom } from "./geometry.js?v=28";
+import { builder, glow, seededRandom } from "./geometry.js?v=29";
 
 const wood = 0x573a32, iron = 0x241f26, amber = 0xffcb70;
 
@@ -195,5 +195,5 @@ export function createCoast(scene, uniforms) {
   scene.add(backdrop);
   const texture = new THREE.CanvasTexture(shore);
   texture.flipY = false;
-  return texture;
+  return { shore: texture, terrain };
 }

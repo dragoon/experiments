@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { glow } from "./geometry.js?v=28";
+import { glow } from "./geometry.js?v=29";
 
 function beam(preset, { noiseVolume, wind, fog }) {
   const { beamLength: length, beamRadius: radius } = preset;
