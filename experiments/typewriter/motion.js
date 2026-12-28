@@ -1,5 +1,5 @@
-import { columns, Sheet } from './sheet.js';
-import { paint, move, resize } from './render.js';
+import { columns, rowsPerPage, Sheet } from './sheet.js';
+import { paint, move, pageTravel, resize } from './render.js';
 import { sound } from './audio.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,7 +16,7 @@ export function reset(sheet) {
   visible = new Sheet(sheet.text());
   resize();
   paint(visible);
-  move(visible.column, visible.line);
+  move(visible.column, visible.pageLine);
 }
 
 export function enqueue(edit) {
@@ -37,12 +37,17 @@ export function enqueue(edit) {
 
 function begin(now) {
   const edit = waiting.shift();
-  const travel = edit.kind === 'return' || edit.kind === 'reverse';
-  const speed = Math.max(32, Math.min(90, interval * .95, 90 / (1 + waiting.length * .5)));
-  const duration = travel ? (reduced.matches ? 60 : 105 + edit.column * 2.6) : speed;
+  const direction = edit.kind === 'return' ? 1 : edit.kind === 'reverse' ? -1 : 0;
+  const nextLine = visible.pageLine + direction;
+  const changePage = nextLine < 0 || nextLine >= rowsPerPage;
+  let duration = Math.max(32, Math.min(90, interval * .95, 90 / (1 + waiting.length * .5)));
+  if (direction) {
+    duration = changePage ? 520 : 105 + edit.column * 2.6;
+    if (reduced.matches) duration = 60;
+    sound('return', duration / 1000);
+  }
   const impact = edit.kind === 'erase' ? .63 : .23;
-  active = { ...edit, start: now, duration, impact, struck: false, stepped: false };
-  if (travel) sound('return', duration / 1000);
+  active = { ...edit, start: now, duration, impact, direction, changePage, struck: false, stepped: false };
   if (edit.kind === 'erase') sound('back');
 }
 
@@ -74,20 +79,25 @@ function tick(now) {
     active = null;
     if (waiting.length) begin(Math.max(end, waiting[0].at));
   }
-  move(visible.column, visible.line);
+  move(visible.column, visible.pageLine);
 }
 
 function animate(e, t) {
   const smooth = x => reduced.matches ? Number(x >= .5) : ease(x);
-  if (e.kind === 'return' || e.kind === 'reverse') {
-    const progress = e.kind === 'return' ? 1 : -1;
-    const x = e.column * (progress === 1 ? 1 - smooth(t) : smooth(t));
-    move(x, visible.line, progress * smooth(ramp(t * 1.35)));
-    if (t === 1) {
-      if (progress === 1) visible.rows.push([]);
+  if (e.direction) {
+    const x = e.column * (e.direction === 1 ? 1 - smooth(t) : smooth(t));
+    if (!e.stepped && t >= (e.changePage ? .5 : 1)) {
+      if (e.direction === 1) visible.rows.push([]);
       else visible.rows.pop();
       paint(visible);
+      e.stepped = true;
     }
+    let feed = e.stepped ? 0 : e.direction * smooth(ramp(t * 1.35));
+    if (e.changePage && !reduced.matches) {
+      feed = e.stepped ? pageTravel(-e.direction) * ease(2 - 2 * t)
+        : pageTravel(e.direction) * ease(2 * t);
+    }
+    move(x, visible.pageLine, feed);
   } else {
     const erase = e.kind === 'erase';
     const space = (erase ? e.erased : e.key) === ' ';
@@ -98,7 +108,7 @@ function animate(e, t) {
     const lift = space || reduced.matches ? 0 : Math.min(reach, 1 - stroke);
     const advance = smooth(ramp((t - (erase ? 0 : .52)) / .42));
     const column = e.column + (erase ? 1 - advance : (e.struck ? advance : 0));
-    move(column, visible.line, 0, lift, lift * lift, erase);
+    move(column, visible.pageLine, 0, lift, lift * lift, erase);
     if (t >= impact && !e.struck) {
       e.struck = true;
       const row = visible.rows.at(-1);

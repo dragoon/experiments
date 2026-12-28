@@ -16,7 +16,7 @@ function warn(message) {
 }
 function unavailable() {
   storageError = true;
-  warn('Autosave unavailable. Export your sheet before leaving.');
+  warn('Autosave unavailable. Export your pages before leaving.');
 }
 try {
   sheet = new Sheet(localStorage.getItem(storageKey) || '');
@@ -117,9 +117,15 @@ get('confirm').onclose = () => {
 };
 get('review').onclick = () => {
   const preview = get('preview');
-  preview.querySelector('pre').textContent = sheet.empty ? 'Blank sheet' : sheet.text();
+  const pages = get('pages');
+  pages.replaceChildren();
+  for (let page = 0; page <= sheet.page; page++) {
+    const pre = document.createElement('pre');
+    pre.textContent = sheet.empty ? 'Blank sheet' : sheet.pageRows(page).map(row => row.join('')).join('\n');
+    pages.append(pre);
+  }
   preview.showModal();
-  preview.scrollTop = 0;
+  pages.scrollTop = 0;
 };
 get('close').onclick = () => get('preview').close();
 get('preview').onclose = focusSheet;
@@ -153,7 +159,7 @@ get('txt').onclick = () => {
 get('png').onclick = () => {
   try {
     imageOf(sheet).toBlob(blob => download(blob, 'png'));
-  } catch { warn('Sheet too long for one image. Export plain text instead.'); }
+  } catch { warn('Too many pages for one image. Export plain text instead.'); }
   toggleMenu(false);
 };
 

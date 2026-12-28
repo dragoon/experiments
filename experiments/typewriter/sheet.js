@@ -1,5 +1,6 @@
 // Both the animated machine and the saved sheet consume the same ordered edits.
 export const columns = 60;
+export const rowsPerPage = 39;
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 export function characters(text) {
@@ -15,8 +16,14 @@ export class Sheet {
   }
 
   get line() { return this.rows.length - 1; }
+  get page() { return Math.floor(this.line / rowsPerPage); }
+  get pageLine() { return this.line % rowsPerPage; }
   get column() { return this.rows.at(-1).length; }
   get empty() { return !this.line && !this.column; }
+
+  pageRows(page = this.page) {
+    return this.rows.slice(page * rowsPerPage, (page + 1) * rowsPerPage);
+  }
 
   edit(key) {
     const row = this.rows.at(-1);

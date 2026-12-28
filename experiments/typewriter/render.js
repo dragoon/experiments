@@ -1,12 +1,15 @@
-import { columns } from './sheet.js';
+import { columns, rowsPerPage } from './sheet.js';
 
 const get = id => document.getElementById(id);
 const ink = get('ink'), paper = get('paper'), ruler = get('ruler').firstElementChild;
 const margin = 4;
 const sheetColumns = columns + 2 * margin;
+// Measure the paper and both margins in character pitches.
+const topMargin = 6, bottomMargin = 4.5, spacing = 2.25;
+const pageHeight = topMargin + (rowsPerPage - 1) * spacing + bottomMargin;
 const carriageShare = 1 / 3;
-let pitch, lineHeight, baseline, width, height, scale, texture;
-let rowsOnScreen, travel, screenCenter, paperTop;
+let pitch, baseline, width, scale, texture;
+let travel, screenCenter, lightTop;
 
 function tile(size, paint) {
   const canvas = document.createElement('canvas');
@@ -49,7 +52,7 @@ export function materials() {
     }
   });
   const stock = 'url(' + texture.toDataURL() + ')';
-  paper.style.backgroundImage = get('preview').style.backgroundImage = stock;
+  document.body.style.setProperty('--stock', stock);
   const metal = tile(256, (ctx, size) => {
     for (let i = 0; i < 9000; i++) {
       ctx.fillStyle = random() < .5 ? '#fff4eb1f' : '#1a130e16';
@@ -86,17 +89,15 @@ export function resize() {
   screenCenter = innerWidth / 2;
   // Budget space for the full sheet, its horizontal travel and two outer gutters.
   pitch = Math.min(20, innerWidth * .92 / (sheetColumns + columns * carriageShare));
-  paperTop = Math.round(Math.min(125, Math.max(78, innerHeight * .125)));
   get('sheet').style.width = sheetColumns * pitch + 'px';
   ink.style.left = (margin - .5) * pitch + 'px';
-  lineHeight = Math.round(pitch * 2.25);
+  paper.style.height = pageHeight * pitch + 'px';
   baseline = innerHeight - base - Math.round(base * .27);
+  lightTop = innerHeight - base * 1.9;
   // Bring the black half of the ribbon over the print line at contact.
   travel = base * .6 + pitch * 1.25;
   width = pitch * (columns + 2);
-  height = innerHeight;
-  rowsOnScreen = Math.ceil(baseline / lineHeight);
-  surface(ink, width, height);
+  surface(ink, width, pageHeight * pitch);
   get('cursor').style.bottom = innerHeight - baseline - 8 + 'px';
   document.body.style.setProperty('--pitch', pitch + 'px');
   const h = get('ruler').offsetHeight;
@@ -130,15 +131,29 @@ function printLine(ctx, row, index, y, step) {
   ctx.globalAlpha = 1;
 }
 
+function printPage(ctx, sheet, page, size) {
+  sheet.pageRows(page).forEach((row, i) =>
+    printLine(ctx, row, page * rowsPerPage + i, (topMargin + i * spacing) * size, size));
+}
+
 export function paint(sheet, lastOnly = false) {
   const ctx = ink.getContext('2d');
-  const top = lastOnly ? Math.max(0, baseline - lineHeight * .77) : 0;
-  ctx.clearRect(0, top, width, height - top);
-  const first = lastOnly ? sheet.line : Math.max(0, sheet.line - rowsOnScreen);
-  for (let i = first; i <= sheet.line; i++) {
-    printLine(ctx, sheet.rows[i], i, baseline - (sheet.line - i) * lineHeight, pitch);
+  if (lastOnly) {
+    const y = (topMargin + sheet.pageLine * spacing) * pitch;
+    ctx.clearRect(0, y - spacing * pitch * .77, width, spacing * pitch);
+    printLine(ctx, sheet.rows.at(-1), sheet.line, y, pitch);
+  } else {
+    ctx.clearRect(0, 0, width, pageHeight * pitch);
+    printPage(ctx, sheet, sheet.page, pitch);
+    get('position').textContent = `Page ${sheet.page + 1} · Line ${sheet.pageLine + 1}/${rowsPerPage}`;
   }
   get('invitation').hidden = !sheet.empty;
+}
+
+// During a page change the old sheet clears the roller before the new one enters.
+export function pageTravel(direction) {
+  return direction > 0 ? (baseline / pitch + bottomMargin) / spacing
+    : -((innerHeight - baseline) / pitch + topMargin) / spacing;
 }
 
 export function move(column, line, feed = 0, lift = 0, hit = 0, correcting = false) {
@@ -150,10 +165,10 @@ export function move(column, line, feed = 0, lift = 0, hit = 0, correcting = fal
   get('sheet').style.transform = 'translateX(' + (-offset * carriageShare) + 'px)';
   get('strike').style.transform = 'translateX(' + camera + 'px)';
   get('cursor').style.transform = 'translateX(' + camera + 'px)';
-  ink.style.transform = 'translateY(' + (-feed * lineHeight) + 'px)';
   ruler.style.transform = 'translateX(' + (firstMark - screenCenter) + 'px)';
-  const top = paperTop - (line + feed) * lineHeight;
-  paper.style.transform = 'translateY(' + (top % 512) + 'px)';
+  const top = baseline - (topMargin + (line + feed) * spacing) * pitch;
+  paper.style.transform = 'translateY(' + top + 'px)';
+  get('light').style.transform = 'translateY(' + (lightTop - top) + 'px)';
   const bend = Math.atan2(lift * travel, screenCenter * 1.5 - 22);
   get('band').style.setProperty('--bend', bend + 'rad');
   get('band').style.transform = 'translateY(' + (-lift * travel) + 'px)';
@@ -163,15 +178,22 @@ export function move(column, line, feed = 0, lift = 0, hit = 0, correcting = fal
 
 export function imageOf(sheet) {
   const canvas = document.createElement('canvas');
-  const size = Math.min(30, Math.floor(16000 / (sheet.rows.length * 2.25 + 10)));
+  const gap = 1;
+  const height = (sheet.page + 1) * pageHeight + sheet.page * gap;
+  const size = Math.min(30, Math.floor(16000 / height));
   if (size < 5) throw new Error('Sheet too long');
   canvas.width = sheetColumns * size;
-  canvas.height = Math.ceil(Math.max(44, sheet.rows.length * 2.25 + 10) * size);
+  canvas.height = height * size;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = ctx.createPattern(texture, 'repeat');
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.translate((margin - .5) * size, 0);
-  ctx.globalCompositeOperation = 'multiply';
-  sheet.rows.forEach((row, i) => printLine(ctx, row, i, size * (6 + i * 2.25), size));
+  for (let page = 0; page <= sheet.page; page++) {
+    ctx.save();
+    ctx.translate(0, page * (pageHeight + gap) * size);
+    ctx.fillRect(0, 0, canvas.width, pageHeight * size);
+    ctx.translate((margin - .5) * size, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    printPage(ctx, sheet, page, size);
+    ctx.restore();
+  }
   return canvas;
 }
