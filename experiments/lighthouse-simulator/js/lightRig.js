@@ -1,7 +1,8 @@
 import * as THREE from "three";
+import { mistField, fogLookup } from "./volumeFog.js?v=30";
 import { glow } from "./geometry.js?v=29";
 
-function beam(preset, { noiseVolume, wind, fog }) {
+function beam(preset, { noiseVolume, wind, fog, storm, fogAtlas, volumeAmount, sliceSize, inverseViewport }) {
   const { beamLength: length, beamRadius: radius } = preset;
   const aperture = 0.22, aspect = 0.62;
   // Closed back faces supply the far end of each ray, even when viewed head-on.
@@ -13,7 +14,7 @@ function beam(preset, { noiseVolume, wind, fog }) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     side: THREE.BackSide,
     uniforms: {
-      noiseVolume, wind, fog,
+      noiseVolume, wind, fog, storm, fogAtlas, volumeAmount, sliceSize, inverseViewport,
       beamLength: { value: length },
       aperture: { value: aperture },
       spread: { value: (radius - aperture) / length },
@@ -29,11 +30,10 @@ function beam(preset, { noiseVolume, wind, fog }) {
         toEye = (cameraPosition - world) * mat3(modelMatrix);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
-    fragmentShader: `
+    fragmentShader: mistField + fogLookup + `
       varying vec3 local, world, toEye;
-      uniform highp sampler3D noiseVolume;
       uniform vec3 tint;
-      uniform float wind, fog, intensity, beamLength, aperture, spread, aspect;
+      uniform float intensity, beamLength, aperture, spread, aspect;
 
       // Starting inside the cone, clip the segment to the end caps and the
       // positive root of |p.yz + t*d.yz|² = (radius + t*spread*d.x)².
@@ -70,10 +70,15 @@ function beam(preset, { noiseVolume, wind, fog }) {
           vec3 uv = (mix(world, cameraPosition, t) - drift) * vec3(.58, 1.35, .58) / 32.;
           float mist = .67 * texture(noiseVolume, uv).r + .33 * texture(noiseVolume, uv * 2.8).r;
           float density = 1. + (mist - .5) * (2.25 + .85 * fog);
+          if (volumeAmount > 0.) {
+            float pockets = mistField(mix(world, cameraPosition, t));
+            density = mix(density, .45 * density + .24 + min(1.4, 2.9 * pockets), volumeAmount);
+          }
           light += profile * max(.12, density) / (radius * (1. + 2.7 * along));
         }
         float depth = light * span * length(toEye) / float(steps);
-        gl_FragColor = vec4(tint, 1. - exp(-intensity * depth));
+        float transmission = fogAt((1. - .5 * span) / gl_FragCoord.w).a;
+        gl_FragColor = vec4(tint, transmission * (1. - exp(-intensity * depth)));
       }`
   });
   return new THREE.Mesh(geometry, material);

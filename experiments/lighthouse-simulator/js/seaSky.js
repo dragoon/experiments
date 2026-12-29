@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { fogLookup } from "./volumeFog.js?v=30";
 
 // Sky and water share the same light direction, cloud palette and wind clock.
 // These shaders work directly in display space to preserve the painted colors.
-const common = `
+const common = fogLookup + `
   uniform vec3 zenith, horizon, haze, clouds, lightColor, sea, flashPosition;
   uniform float time, wind, fog, swell, night, cover, sunlight, flash, rain;
   const vec3 sun = vec3(-.588, .074, -.8055);
@@ -72,8 +73,8 @@ export function createSky(uniforms) {
           color = mix(color, tint, mask);
         }
         color += vec3(.69,.8,1.) * boltLight(dir);
-        color = mix(color, haze, smoothstep(.42,1.,fog) * .74 * exp(-h*3.));
-        gl_FragColor = vec4(color, 1.);
+        color = mix(color, haze, smoothstep(.42,1.,fog) * (.74 - .44 * volumeAmount) * exp(-h*3.));
+        gl_FragColor = vec4(throughFog(color), 1.);
       }`
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 18), material);
@@ -181,11 +182,12 @@ export function createOcean(uniforms, shore) {
         color += rain * .22 * step(.94,noise(p*12.+time*8.));
         color += vec3(.45,.6,.95) * boltLight(reflected) * (.5+fresnel);
         float mist = smoothstep(22.-fog*12., 125.-fog*88., dist);
+        mist = mix(mist, smoothstep(34., 105., dist), volumeAmount);
         color = mix(color, haze, mist*(.57 + .4*fog));
         color += lightColor * gold * .5 * mist;
         color = mix(color, haze, smoothstep(112.,195.,dist) * .58);
         color += vec3(.32,.38,.52) * flash * mist;
-        gl_FragColor = vec4(color,1.);
+        gl_FragColor = vec4(throughFog(color),1.);
       }`
   });
   // Concentrate vertices near the island where the wave silhouettes are visible.

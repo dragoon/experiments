@@ -5,6 +5,7 @@ export function createControls(state, host, setLighthouse, setLightRig, setWeath
   const light = document.getElementById("light-preset");
   const speed = document.getElementById("beam-speed");
   const fog = document.getElementById("fog-amount");
+  const fogStyle = document.getElementById("fog-style");
   const pause = document.getElementById("pause-toggle");
   const toggle = document.getElementById("settings");
   const panel = document.getElementById("panel");
@@ -44,6 +45,8 @@ export function createControls(state, host, setLighthouse, setLightRig, setWeath
   if (state.reduced) speed.value = SCENE_CONFIG.reducedMotionSpeed;
   speed.oninput = () => state.beamSpeed = Number(speed.value);
   speed.oninput();
+  fogStyle.onchange = () => state.volumetric = fogStyle.value === "volume";
+  fogStyle.onchange();
   fog.oninput = () => state.fogAmount = Number(fog.value);
   group("weather", "sunset", key => {
     fog.value = setWeather(key, state.paused || state.reduced);

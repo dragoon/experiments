@@ -49,12 +49,36 @@ function landing(solid, lights, scene) {
     light.position.set(x, y + 0.48, z + 0.1);
     scene.add(light);
   }
-  for (let i = 0; i < 21; i++) {
-    const y = Math.max(0.67, GROUND - Math.max(0, i - 3) * 0.125);
-    solid.box(i % 3 ? 0x815440 : 0x946747, -3, y, 1.64 + i * 0.255, 1.22, 0.15, 0.244);
+  // Carry the walkway over the turf to the cliff lip before descending.
+  // Both landings meet the stair flight at a full board edge.
+  const xCenter = -3, doorstep = 1.615, lip = 3.75;
+  const pierZ = 6.21, pierDepth = 1.2, pierStart = pierZ - pierDepth / 2;
+  const thickness = 0.16, upper = GROUND + thickness, lower = 0.75;
+  const treads = 7, run = (pierStart - lip) / treads, rise = (upper - lower) / (treads + 1);
+  function boards(start, length, count, top, drop = 0) {
+    const pitch = length / count;
+    for (let i = 0; i < count; i++) {
+      solid.box(i % 3 ? 0x815440 : 0x946747, xCenter, top - i * drop - thickness / 2,
+        start + (i + 0.5) * pitch, 1.22, thickness, pitch - 0.01);
+    }
+  }
+  boards(doorstep, lip - doorstep, 8, upper);
+  boards(lip, pierStart - lip, treads, upper - rise, rise);
+  boards(pierStart, pierDepth, 5, lower);
+
+  // The landing joists run out to a crossbeam above the sloping stringers.
+  solid.box(wood, xCenter, GROUND - 0.1, lip - 0.09, 1.2, 0.2, 0.18);
+  const slope = new THREE.Euler(Math.atan2(rise, run), 0, 0);
+  const stringer = new THREE.BoxGeometry(0.14, 0.18, treads * Math.hypot(run, rise) + 0.16);
+  for (const x of [xCenter - 0.44, xCenter + 0.44]) {
+    solid.box(wood, x, GROUND - 0.08, lip - 0.72, 0.14, 0.16, 1.08);
+    solid.box(wood, x, 0.45, lip - 0.09, 0.14, 2.3, 0.14);
+    solid.add(stringer, wood, x, (upper - rise + lower) / 2 - thickness - 0.09,
+      (lip + pierStart) / 2, 1, 1, 1, slope);
+    solid.box(wood, x, lower - thickness - 0.1, pierZ, 0.14, 0.2, pierDepth);
   }
   for (let i = 0; i <= 18; i++) {
-    solid.box(i % 2 ? 0x815440 : 0x96674e, -3.74 - i * 0.24, 0.67, 6.21, 0.229, 0.16, 1.2);
+    solid.box(i % 2 ? 0x815440 : 0x96674e, -3.74 - i * 0.24, lower - thickness / 2, pierZ, 0.229, thickness, pierDepth);
   }
   for (const z of [5.79, 6.64]) {
     solid.box(wood, -5.2, 0.49, z, 5.84, 0.2, 0.15);
@@ -65,16 +89,17 @@ function landing(solid, lights, scene) {
   }
   lamp(-8, 1.43, 5.79);
   lamp(-2.58, 1.43, 6.64);
-  lamp(-3.53, 2.31, 2.08);
-  // Sagging rope beside the steps.
-  for (const x of [-3.55, -2.45]) {
+  lamp(-3.53, upper + 0.56, 2.08);
+  // Anchor the rope to the upper landing and the first, middle and last treads.
+  for (const x of [xCenter - 0.55, xCenter + 0.55]) {
     let prev;
-    for (let i = 0; i <= 3; i++) {
-      const z = 2.35 + i * 1.04, y = Math.max(0.69, GROUND - 0.49 * i);
-      solid.box(wood, x, y, z, 0.09, 1.65, 0.09);
+    for (const i of [0, 1, 4, treads]) {
+      const z = i === 0 ? 2.44 : lip + (i - 0.5) * run;
+      const y = upper - i * rise;
+      solid.box(wood, x, y + 0.31, z, 0.09, 0.94, 0.09);
       const end = [x, y + 0.72, z];
       if (prev) {
-        const mid = [x, (prev[1] + end[1]) / 2 - 0.1, z - 0.52];
+        const mid = [x, (prev[1] + end[1]) / 2 - 0.1, (prev[2] + z) / 2];
         solid.rod(wood, prev, mid, 0.027);
         solid.rod(wood, mid, end, 0.027);
       }

@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { createVolumeFog } from "./volumeFog.js?v=30";
 import { createGulls } from "./wildlife.js?v=26";
-import { createCoast } from "./coast.js?v=29";
-import { createOcean, createSky } from "./seaSky.js?v=27";
-import { createAtmosphere } from "./weather.js?v=29";
+import { createCoast } from "./coast.js?v=32";
+import { createOcean, createSky } from "./seaSky.js?v=30";
+import { createAtmosphere } from "./weather.js?v=30";
 import { seededRandom } from "./geometry.js?v=29";
 
 // One tileable field for wind-blown mist and world-locked surface detail.
@@ -42,7 +43,7 @@ const presets = {
   storm: {
     zenith: 0x101325, horizon: 0x627888, haze: 0x40546c, clouds: 0x171e35,
     lightColor: 0xa7b7ff, sea: 0x0c2433, key: 0xa2b3fb, fill: 0x8ea0c7,
-    power: 1.1, ambient: 0.91, fog: 0.68, cover: 0.96, sunlight: 0, swell: 0.62, speed: 3.1, rain: 1, storm: 1
+    power: 1.1, ambient: 0.91, fog: 0.40, cover: 0.96, sunlight: 0, swell: 0.62, speed: 3.1, rain: 1, storm: 1
   },
   snow: {
     zenith: 0x626e91, horizon: 0xf3cfbd, haze: 0xa8b3cf, clouds: 0x8285a0,
@@ -51,11 +52,11 @@ const presets = {
   }
 };
 
-export function createEnvironment(scene, reduced) {
+export function createEnvironment(scene, reduced, renderer) {
   const colors = ["zenith", "horizon", "haze", "clouds", "lightColor", "sea", "key", "fill"];
   const factors = ["power", "ambient", "fog", "cover", "sunlight", "swell", "speed", "night", "rain", "storm", "snow"];
   const u = { noiseVolume: { value: createNoiseVolume() } }, target = {};
-  for (const key of [...factors, "time", "wind", "flash", "angle", "beamCount"]) u[key] = { value: 0 };
+  for (const key of [...factors, "time", "wind", "flash", "angle", "beamCount", "volumeAmount"]) u[key] = { value: 0 };
   for (const key of [...colors, "beacon"]) u[key] = { value: new THREE.Color() };
   u.flashPosition = { value: new THREE.Vector3() };
   let snap = true;
@@ -77,10 +78,12 @@ export function createEnvironment(scene, reduced) {
   sun.shadow.bias = -0.00027;
   const skyLight = new THREE.HemisphereLight(0xffffff, 0x686689);
   const { shore, terrain } = createCoast(scene, u);
+  const volume = createVolumeFog(renderer, scene, u);
   const atmosphere = createAtmosphere(scene, u, reduced);
   const gulls = createGulls(scene);
   scene.fog = new THREE.Fog(0x8799a4, 25, 110);
   scene.add(sun, skyLight, createSky(u), createOcean(u, shore));
+  volume.attach(scene);
 
   function update(state, light, camera, delta) {
     const dt = state.paused ? 0 : delta;
@@ -95,12 +98,15 @@ export function createEnvironment(scene, reduced) {
     u.angle.value = state.angle;
     u.beamCount.value = light.beamCount;
     u.beacon.value.setHex(light.color).convertLinearToSRGB();
+    const fog = u.fog.value;
+    const amount = state.volumetric ? THREE.MathUtils.smoothstep(fog, 0, .22) : 0;
+    u.volumeAmount.value = amount;
     atmosphere.update(camera, dt);
     gulls(state.time, u.night.value + u.storm.value < .5);
 
-    const fog = u.fog.value;
-    scene.fog.near = 29 - 18 * fog * fog;
-    scene.fog.far = 124 - 83 * fog;
+    // Keep a far horizon beyond the local volume.
+    scene.fog.near = 29 - (18 - 10 * amount) * fog * fog;
+    scene.fog.far = 124 - (83 - 19 * amount) * fog;
     scene.fog.color.copy(u.haze.value).convertSRGBToLinear().addScalar(u.flash.value * 0.27);
     sun.color.copy(u.key.value).convertSRGBToLinear();
     sun.intensity = u.power.value + u.flash.value * 5;
@@ -108,5 +114,5 @@ export function createEnvironment(scene, reduced) {
     skyLight.intensity = u.ambient.value + u.flash.value * 2.7;
     return fog;
   }
-  return { setWeather, update, uniforms: u, terrain };
+  return { setWeather, update, uniforms: u, terrain, volume };
 }

@@ -51,6 +51,12 @@
       </label>
       <label>Beam speed<input id="beam-speed" type="range" min="0.25" max="2.2" step="0.05" value="1"></label>
       <label>Fog<input id="fog-amount" type="range" min="0" max="1" step="0.02" value="0.32"></label>
+      <label>Fog style
+        <select id="fog-style">
+          <option value="volume" selected>Volumetric</option>
+          <option value="simple">Simple</option>
+        </select>
+      </label>
       <div class="segmented" role="group" aria-label="Camera mode">
         <button type="button" data-camera-mode="drift" aria-pressed="true">Drift</button>
         <button type="button" data-camera-mode="orbit" aria-pressed="false">Orbit</button>
@@ -79,6 +85,6 @@
     </div>
     <div class="fallback" id="webgl-fallback" hidden>This scene requires WebGL 2. Please enable hardware acceleration or try another browser.</div>
   </main>
-  <script type="module" src="js/main.js?v=29"></script>
+  <script type="module" src="js/main.js?v=32"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fogLookup } from "./volumeFog.js?v=30";
 import { glow, seededRandom } from "./geometry.js?v=29";
 
 function precipitation(u, snow, random) {
@@ -10,7 +11,7 @@ function precipitation(u, snow, random) {
   geometry.instanceCount = count;
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { amount: snow ? u.snow : u.rain, wind: u.wind, time: u.time, flash: u.flash },
+    uniforms: { ...u, amount: snow ? u.snow : u.rain },
     defines: snow ? { SNOW: 1 } : {},
     vertexShader: `
       attribute vec4 seed;
@@ -40,7 +41,7 @@ function precipitation(u, snow, random) {
         view.xy += position.y*size.y*axis + position.x*size.x*vec2(axis.y,-axis.x);
         gl_Position = projectionMatrix * view;
       }`,
-    fragmentShader: `
+    fragmentShader: fogLookup + `
       uniform float flash;
       varying float alpha;
       varying vec2 local;
@@ -50,7 +51,7 @@ function precipitation(u, snow, random) {
         #else
           float intensity = (.36+flash*.3) * (1.-smoothstep(.05,.5,abs(local.y)));
         #endif
-        gl_FragColor = vec4(.86,.93,1.,alpha * intensity);
+        gl_FragColor = vec4(.86,.93,1.,alpha * intensity * fogAt(1. / gl_FragCoord.w).a);
       }`
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -143,6 +144,7 @@ export function createAtmosphere(scene, u, reduced) {
     smoke(u.time.value, u.speed.value);
     rain.visible = u.rain.value > .01;
     snow.visible = u.snow.value > .01;
+    banks.visible = !u.volumeAmount.value && u.fog.value > .001;
     banks.rotation.y = Math.atan2(camera.position.x, camera.position.z);
     if (!reduced && u.storm.value > 0.55) {
       nextStrike -= dt;
