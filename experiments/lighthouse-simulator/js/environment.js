@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { createVolumeFog } from "./volumeFog.js?v=30";
 import { createGulls } from "./wildlife.js?v=26";
 import { createCoast } from "./coast.js?v=32";
-import { createOcean, createSky } from "./seaSky.js?v=30";
+import { createOcean, createSky } from "./seaSky.js?v=34";
+import { createRowboat } from "./rowboat.js?v=34";
 import { createAtmosphere } from "./weather.js?v=30";
 import { seededRandom } from "./geometry.js?v=29";
 
@@ -78,11 +79,12 @@ export function createEnvironment(scene, reduced, renderer) {
   sun.shadow.bias = -0.00027;
   const skyLight = new THREE.HemisphereLight(0xffffff, 0x686689);
   const { shore, terrain } = createCoast(scene, u);
+  const boat = createRowboat(scene, u);
   const volume = createVolumeFog(renderer, scene, u);
   const atmosphere = createAtmosphere(scene, u, reduced);
   const gulls = createGulls(scene);
   scene.fog = new THREE.Fog(0x8799a4, 25, 110);
-  scene.add(sun, skyLight, createSky(u), createOcean(u, shore));
+  scene.add(sun, skyLight, createSky(u), createOcean(u, shore, boat));
   volume.attach(scene);
 
   function update(state, light, camera, delta) {
@@ -102,6 +104,7 @@ export function createEnvironment(scene, reduced, renderer) {
     const amount = state.volumetric ? THREE.MathUtils.smoothstep(fog, 0, .22) : 0;
     u.volumeAmount.value = amount;
     atmosphere.update(camera, dt);
+    boat.update();
     gulls(state.time, u.night.value + u.storm.value < .5);
 
     // Keep a far horizon beyond the local volume.

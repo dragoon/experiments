@@ -48,12 +48,15 @@ export function createSceneHost({ canvas, fallback }) {
     camera.aspect = width / height;
     target.copy(SCENE_CONFIG.camera.target);
     base.copy(SCENE_CONFIG.camera.fixed);
-    // Turn toward the sun on tall screens and leave room for the shoreline.
+    // Keep the mooring in frame on phones and above the weather bar on short screens.
     const portrait = THREE.MathUtils.smoothstep(1 - camera.aspect, 0, 0.56);
-    target.x += 0.65 * portrait;
-    base.x += 5.4 * portrait;
+    target.x -= 3.18 * portrait;
+    base.x += 5.2 * portrait;
+    base.z += 6.5 * portrait;
+    const compact = 1 - THREE.MathUtils.smoothstep(height, 460, 1100);
+    target.y -= 1.03 * compact;
     base.y += 1.9 * portrait;
-    camera.fov = SCENE_CONFIG.camera.fov + 7 * portrait;
+    camera.fov = SCENE_CONFIG.camera.fov + 7 * portrait + 4 * compact;
     camera.updateProjectionMatrix();
     controls.target.copy(target);
     updateCamera("fixed", 0);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { waves } from "./waves.js?v=33";
 import { fogLookup } from "./volumeFog.js?v=30";
 
 // Sky and water share the same light direction, cloud palette and wind clock.
@@ -83,48 +84,30 @@ export function createSky(uniforms) {
   return sky;
 }
 
-// Each group returns height and its x/z gradient so reflections follow the crests.
-const waves = `
-  uniform float storm;
-  vec3 waveGroup(vec4 phase, vec4 amplitude, vec4 kx, vec4 kz) {
-    vec4 slope = amplitude * cos(phase);
-    return vec3(dot(amplitude, sin(phase)), dot(slope, kx), dot(slope, kz));
-  }
-  vec3 waveField(vec2 p) {
-    const vec4 kx = vec4(.61, 1.29, 1.31, 0.);
-    const vec4 kz = vec4(.83, -.71, 2.77, .56);
-    vec4 phase = p.x * kx + p.y * kz - time * vec4(1.38, 1.85, 2.63, .91);
-    vec3 field = waveGroup(phase, vec4(.57 - .18*storm, .26, .17, .22), kx, kz);
-    if (storm > .001) {
-      // A nearby frequency builds sets of larger waves. Crossing swells and
-      // shorter chop break up the long, evenly spaced fronts between sets.
-      const vec4 sx = vec4(.32, -.49, 1.86, -.93);
-      const vec4 sz = vec4(.74, .93, .42, 2.39);
-      vec4 crossPhase = p.x * sx + p.y * sz - time * vec4(1.17, 1.51, 2.14, 2.47)
-                      + vec4(1.7, 4.2, .6, 2.9);
-      field += storm * waveGroup(crossPhase, vec4(.34, .23, .15, .1), sx, sz);
-    }
-    return field;
-  }
-`;
-
-export function createOcean(uniforms, shore) {
+export function createOcean(uniforms, shore, boat) {
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, shore: { value: shore } },
+    uniforms: { ...uniforms, shore: { value: shore }, boat: { value: boat.matrix } },
     vertexShader: `
       varying vec3 world;
       uniform float swell, time;
+      uniform mat4 boat;
       ${waves}
       void main() {
         vec2 p = position.xy;
         float wave = waveField(p).x;
         float height = swell * (wave + .21*wave*wave);
+        // Smooth short crests against the tilted waterline so they stay outside the open hull.
+        vec3 delta = vec3(p.x, height, p.y) - boat[3].xyz;
+        vec2 local = vec2(dot(delta, boat[0].xyz), dot(delta, boat[2].xyz));
+        float contact = 1. - smoothstep(.65, 1.65, length(local / vec2(.95, .46)));
+        height -= contact * max(0., dot(delta, boat[1].xyz)) / boat[1].y;
         world = vec3(p.x, height, p.y);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: common + waves + `
       uniform sampler2D shore;
       uniform vec3 beacon;
+      uniform mat4 boat;
       uniform float angle, beamCount;
       varying vec3 world;
       void main() {
@@ -181,6 +164,9 @@ export function createOcean(uniforms, shore) {
         color += smoothstep(.71,.75,sparkle) * .28;
         color += rain * .22 * step(.94,noise(p*12.+time*8.));
         color += vec3(.45,.6,.95) * boltLight(reflected) * (.5+fresnel);
+        // Soft contact shadow beneath the moored hull.
+        vec2 hull = (p - boat[3].xz) / vec2(1., .43);
+        color *= .53 + .47 * smoothstep(.5, 1.48, dot(hull, hull) + .18 * ripples);
         float mist = smoothstep(22.-fog*12., 125.-fog*88., dist);
         mist = mix(mist, smoothstep(34., 105., dist), volumeAmount);
         color = mix(color, haze, mist*(.57 + .4*fog));
