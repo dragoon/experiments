@@ -75,6 +75,7 @@ button[aria-pressed=true], button[aria-expanded=true] {
   background: #ffba5626;
 }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+[aria-pressed=true] .muted, [aria-pressed=false] .audible,
 [aria-pressed=true] .pause, [aria-pressed=false] .play { display: none; }
 .weather {
   left: 50%;
@@ -109,7 +110,7 @@ input { accent-color: var(--gold); min-width: 0; }
   .weather button { font-size: 11px; padding: 7px 0; }
   svg { width: 20px; height: 20px; }
 }
-@media (max-width: 350px) { h1 span { display: none; } }
+@media (max-width: 368px) { h1 span { display: none; } }
 @media (max-height: 430px) {
   .weather { bottom: 5px; }
   .weather button { font-size: 0; gap: 0; }

@@ -1,3 +1,4 @@
+import { createAmbience } from "./ambience.js?v=41";
 import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=28";
 import { createControls } from "./controls.js?v=30";
 import { createEnvironment } from "./environment.js?v=40";
@@ -44,6 +45,7 @@ if (host.available) {
   }
 
   createControls(state, host, setLighthouse, setLightRig, environment.setWeather);
+  const ambience = createAmbience(state, environment.uniforms, host);
   let last = performance.now();
   function animate(now) {
     const delta = Math.max(0, Math.min(0.1, (now - last) / 1000));
@@ -57,6 +59,7 @@ if (host.available) {
     rig.update(state.angle, fog, host.camera);
     environment.volume.render(host.camera);
     host.render();
+    ambience();
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);

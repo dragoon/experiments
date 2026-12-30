@@ -75,6 +75,12 @@ The passes use half-float render targets when available and 8-bit targets otherw
 
 [weather.js](js/weather.js) uses GPU instancing to animate rain and snow from a shared quad and per-particle seeds. Branching line segments form lightning bolts. A shared flash value lights the sky, sea, fog and terrain together.
 
+## Ambient sound
+
+The speaker button enables sound. The **Volume** slider in Scene controls adjusts the mix. Pausing or hiding the page suspends playback.
+
+[ambience.js](js/ambience.js) loads the [audio clips](audio/) on demand and decodes them with the Web Audio API. The clips were generated with Sound, trimmed and levelled for this scene. Surf, wind, rain and breakers loop with crossfaded seams. Their gains follow the same weather values as the shaders. The camera direction determines the stereo placement of gull calls, pier creaks, the distant foghorn and thunder. Each lightning flash cues a delayed rumble.
+
 ## Techniques discussed but not used
 
 - **Authored roughness maps and normal maps** are absent. The surface shader computes roughness procedurally, and the ocean derives normals from wave slopes.
