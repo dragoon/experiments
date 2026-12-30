@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createVolumeFog } from "./volumeFog.js?v=30";
-import { createGulls } from "./wildlife.js?v=26";
+import { createGulls } from "./wildlife.js?v=36";
 import { createCoast } from "./coast.js?v=32";
 import { createOcean, createSky } from "./seaSky.js?v=34";
 import { createRowboat } from "./rowboat.js?v=34";

@@ -1,6 +1,6 @@
 import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=28";
 import { createControls } from "./controls.js?v=30";
-import { createEnvironment } from "./environment.js?v=34";
+import { createEnvironment } from "./environment.js?v=40";
 import { createLighthouse, disposeObject } from "./lighthouseFactory.js?v=29";
 import { createLightRig } from "./lightRig.js?v=30";
 import { createSceneHost } from "./scene.js?v=33";
