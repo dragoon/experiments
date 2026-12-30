@@ -79,7 +79,7 @@ The passes use half-float render targets when available and 8-bit targets otherw
 
 The speaker button enables sound. The **Volume** slider in Scene controls adjusts the mix. Pausing or hiding the page suspends playback.
 
-[ambience.js](js/ambience.js) loads the [audio clips](audio/) on demand and decodes them with the Web Audio API. The clips were generated with Sound, trimmed and levelled for this scene. Surf, wind, rain and breakers loop with crossfaded seams. Their gains follow the same weather values as the shaders. The camera direction determines the stereo placement of gull calls, pier creaks, the distant foghorn and thunder. Each lightning flash cues a delayed rumble.
+[ambience.js](js/ambience.js) loads the [audio clips](audio/) on demand and decodes them with the Web Audio API. The clips were generated with Sound, trimmed and levelled for this scene. Surf, wind, rain and breakers loop with crossfaded seams. The wash rises and falls with the simulated swell at the pier and the nearby rocks. As the camera pulls back, the surf gets quieter and loses its sharp high frequencies. Wind, rain and breakers follow the weather presets. The camera direction determines the stereo placement of gull calls, pier creaks, the distant foghorn and thunder. Each lightning flash cues a delayed rumble.
 
 ## Techniques discussed but not used
 

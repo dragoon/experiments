@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { waterHeight } from "./waves.js?v=33";
 
 const loops = ["surf", "wind", "rain", "breakers"];
 const cues = ["thunder", "seagull", "pier", "horn"];
@@ -23,7 +24,9 @@ export function createAmbience(state, u, { camera, scene }) {
 
   async function load(name) {
     if (buffers[name]) return;
-    const response = await fetch(new URL(`../audio/${name}.mp3`, import.meta.url));
+    const url = new URL(`../audio/${name}.mp3`, import.meta.url);
+    if (name === "surf") url.search = "v=42";
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load ${name}`);
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
     buffers[name] = buffer;
@@ -38,7 +41,7 @@ export function createAmbience(state, u, { camera, scene }) {
       surfFilter = ctx.createBiquadFilter();
       surfFilter.type = "lowpass";
       surfFilter.Q.value = -3;
-      surfFilter.frequency.value = 16500;
+      surfFilter.frequency.value = 3100;
       source.connect(surfFilter).connect(level);
     } else {
       source.connect(level);
@@ -134,8 +137,8 @@ export function createAmbience(state, u, { camera, scene }) {
     source.start(ctx.currentTime + delay);
   }
 
-  function mix(name, level) {
-    levels[name]?.gain.setTargetAtTime(level, ctx.currentTime, .48);
+  function mix(name, level, fade = .48) {
+    levels[name]?.gain.setTargetAtTime(level, ctx.currentTime, fade);
   }
 
   return () => {
@@ -148,14 +151,23 @@ export function createAmbience(state, u, { camera, scene }) {
 
     const storm = u.storm.value, rain = u.rain.value, snow = u.snow.value;
     if (time >= nextMix) {
-      // Soften the high splash frequencies in snow and dense fog.
+      // The broad wash carries farther than the high splash detail at the waterline.
+      const distance = Math.min(camera.position.distanceTo(pier), camera.position.length() - 5);
+      const near = 1 - THREE.MathUtils.smoothstep(distance, 3, 24);
       const shelter = Math.max(snow, THREE.MathUtils.smoothstep(u.fog.value, .67, 1));
-      surfFilter?.frequency.setTargetAtTime(16500 - 14000 * shelter, ctx.currentTime, .6);
-      surfRate?.setTargetAtTime(.9 + .43 * u.swell.value + .035 * Math.sin(time * .23), ctx.currentTime, .9);
-      mix("surf", .94 - .26 * u.night.value - .28 * snow - .34 * storm);
+      const cutoff = (2900 + 10500 * near) * (1 - .48 * shelter);
+      surfFilter?.frequency.setTargetAtTime(cutoff, ctx.currentTime, .35);
+      surfRate?.setTargetAtTime(.88 + .36 * u.swell.value, ctx.currentTime, .9);
+
+      // Follow the swell beside the jetty and the exposed rocks across the cove.
+      const jetty = waterHeight(pier.x, pier.z, time, 1, storm);
+      const rocks = waterHeight(3, 6, time, 1, storm);
+      const wash = THREE.MathUtils.smoothstep(.6 * jetty + .4 * rocks, -.45, .85);
+      const level = .94 - .26 * u.night.value - .28 * snow - .34 * storm;
+      mix("surf", level * (.6 + .36 * near) * (.8 + .52 * wash), .18);
       mix("wind", .14 + .18 * rain + .34 * snow + .38 * storm);
       mix("rain", .99 * rain);
-      mix("breakers", .84 * storm + .23 * rain);
+      mix("breakers", (.13 + .68 * storm + .2 * rain) * (.72 + .62 * wash), .25);
       nextMix = time + .1;
     }
     if (strike) play("thunder", 1.13, pan(u.flashPosition.value, true), 1.2 + Math.random() * 1.4);

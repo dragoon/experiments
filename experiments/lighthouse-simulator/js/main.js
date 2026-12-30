@@ -1,4 +1,4 @@
-import { createAmbience } from "./ambience.js?v=41";
+import { createAmbience } from "./ambience.js?v=42";
 import { BODY_PRESETS, LIGHT_PRESETS } from "./config.js?v=28";
 import { createControls } from "./controls.js?v=30";
 import { createEnvironment } from "./environment.js?v=40";
